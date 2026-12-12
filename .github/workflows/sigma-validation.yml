@@ -1,0 +1,44 @@
+name: Sigma detection validation
+
+on:
+  pull_request:
+    paths:
+      - "detections/sigma/**"
+      - "detections/replay/**"
+      - "scripts/replay-sigma-fixtures.py"
+      - "detections/README.md"
+      - ".github/workflows/sigma-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "detections/sigma/**"
+      - "detections/replay/**"
+      - "scripts/replay-sigma-fixtures.py"
+      - "detections/README.md"
+      - ".github/workflows/sigma-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sigma-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install pinned Sigma CLI
+        run: python -m pip install "sigma-cli==3.1.0" "PyYAML>=6,<7"
+      - name: Validate every versioned Sigma rule
+        run: sigma check detections/sigma
+      - name: Replay synthetic positive and benign fixtures
+        env:
+          ARES_RULE_VERSION: ${{ github.sha }}
+        run: |
+          python scripts/replay-sigma-fixtures.py \
+            --rule-version "$ARES_RULE_VERSION" \
+            --report-out "$RUNNER_TEMP/detection-replay.json" \
+            | tee "$GITHUB_STEP_SUMMARY"

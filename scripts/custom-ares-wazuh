@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+import json
+import sys
+from datetime import datetime
+from http.client import HTTPException
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+MAX_ALERT_BYTES = 64_000
+ALLOWED_PATH = "/api/v1/ingest/wazuh"
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, new_url):
+        return None
+
+
+def _text(value: object, label: str, maximum: int) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label} is missing")
+    cleaned = " ".join(value.split())
+    if any(ord(char) < 32 for char in cleaned):
+        raise ValueError(f"{label} contains control characters")
+    return cleaned[:maximum]
+
+
+def normalize_alert(alert: object) -> dict[str, object]:
+    if not isinstance(alert, dict):
+        raise ValueError("Wazuh alert must be a JSON object")
+    rule = alert.get("rule")
+    agent = alert.get("agent")
+    manager = alert.get("manager")
+    if not isinstance(rule, dict) or not isinstance(agent, dict):
+        raise ValueError("Wazuh alert is missing rule or agent metadata")
+    if not isinstance(manager, dict):
+        manager = {}
+
+    timestamp = _text(alert.get("timestamp"), "timestamp", 64)
+    observed_at = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    if observed_at.tzinfo is None or observed_at.utcoffset() is None:
+        raise ValueError("Wazuh timestamp must include a timezone")
+    level = rule.get("level")
+    if isinstance(level, bool) or not isinstance(level, int) or not 0 <= level <= 16:
+        raise ValueError("Wazuh rule level must be an integer from 0 to 16")
+
+    manager_name = _text(manager.get("name", "wazuh-manager"), "manager name", 253)
+    host_name = _text(agent.get("name") or manager_name, "agent name", 253)
+    alert_id = _text(alert.get("id"), "alert ID", 128)
+    raw_rule_id = rule.get("id")
+    if isinstance(raw_rule_id, bool) or not isinstance(raw_rule_id, (str, int)):
+        raise ValueError("Wazuh rule ID is invalid")
+    rule_id = _text(str(raw_rule_id), "rule ID", 64)
+    description = _text(rule.get("description"), "rule description", 500)
+    agent_id = agent.get("id", "")
+    if isinstance(agent_id, bool) or not isinstance(agent_id, (str, int)):
+        raise ValueError("Wazuh agent ID is invalid")
+    if isinstance(agent_id, int):
+        agent_id = str(agent_id)
+    location = alert.get("location", "")
+    if not isinstance(location, str):
+        location = ""
+    groups = rule.get("groups", [])
+    if not isinstance(groups, list):
+        groups = []
+
+    return {
+        "alert_id": alert_id,
+        "observed_at": observed_at.isoformat(),
+        "rule_id": rule_id,
+        "rule_level": level,
+        "description": description,
+        "host_name": host_name,
+        "agent_id": " ".join(agent_id.split())[:32],
+        "manager_name": manager_name,
+        "location": " ".join(location.split())[:500],
+        "groups": [
+            " ".join(group.split())[:80]
+            for group in groups
+            if isinstance(group, str) and group.strip()
+        ][:20],
+    }
+
+
+def validate_hook_url(value: str) -> str:
+    parsed = urlsplit(value)
+    port = parsed.port
+    if (
+        parsed.path != ALLOWED_PATH
+        or parsed.query
+        or parsed.fragment
+        or parsed.username
+        or parsed.password
+        or not parsed.hostname
+        or (port is not None and not 1 <= port <= 65535)
+    ):
+        raise ValueError("Wazuh hook URL must point to the ARES Wazuh ingestion endpoint")
+    parsed.port
+    if parsed.scheme != "https" and not (
+        parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+    ):
+        raise ValueError("Wazuh hook URL must use HTTPS except for local development")
+    return value
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 4:
+        print("Expected alert file, ARES ingest key, and ARES hook URL", file=sys.stderr)
+        return 2
+    alert_path, api_key, hook_url = argv[1:]
+    if not api_key or "\r" in api_key or "\n" in api_key:
+        print("ARES Wazuh ingest key is invalid", file=sys.stderr)
+        return 2
+    try:
+        validate_hook_url(hook_url)
+        path = Path(alert_path)
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Wazuh alert file is not a regular file")
+        raw_alert = path.read_bytes()
+        if len(raw_alert) > MAX_ALERT_BYTES:
+            raise ValueError("Wazuh alert file exceeds the allowed size")
+        alert = json.loads(raw_alert.decode("utf-8"))
+        payload = normalize_alert(alert)
+        request = Request(
+            hook_url,
+            data=json.dumps(payload, separators=(",", ":")).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        opener = build_opener(NoRedirect)
+        with opener.open(request, timeout=10) as response:
+            if response.status != 202:
+                raise ValueError(f"ARES returned unexpected status {response.status}")
+            result = json.loads(response.read(4096))
+        if not isinstance(result, dict) or result.get("received") != 1:
+            raise ValueError("ARES returned an invalid ingestion response")
+        print("Wazuh alert accepted by ARES")
+        return 0
+    except HTTPError as exc:
+        print(f"ARES rejected Wazuh alert (HTTP {exc.code})", file=sys.stderr)
+    except (OSError, UnicodeError, ValueError, HTTPException, URLError, json.JSONDecodeError) as exc:
+        print(f"Wazuh alert forwarding failed: {exc}", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

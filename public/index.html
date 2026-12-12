@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0c1014" />
+    <meta name="description" content="ARES X — evidence-driven security operations." />
+    <title>ARES X — Security Intelligence</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div id="app" aria-live="polite">
+      <div class="initial-load"><span class="brand-mark">A</span><span>Starting ARES X…</span></div>
+    </div>
+    <dialog id="modal" class="modal">
+      <div class="modal-head">
+        <div><div class="eyebrow" id="modalKicker">WORKSPACE</div><h2 id="modalTitle">New record</h2></div>
+        <button class="icon-button" type="button" data-close-modal aria-label="Close dialog">×</button>
+      </div>
+      <div id="modalBody"></div>
+    </dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

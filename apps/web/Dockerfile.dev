@@ -1,0 +1,6 @@
+FROM node:24-alpine
+WORKDIR /workspace
+COPY package.json package-lock.json ./
+COPY apps/web/package.json ./apps/web/package.json
+RUN npm ci
+EXPOSE 5173

@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh ARES X Known Exploited Vulnerabilities data from CISA
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/ares
+ExecStart=/opt/ares/scripts/sync-kev.sh
+UMask=0077

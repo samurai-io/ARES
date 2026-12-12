@@ -1,0 +1,165 @@
+services:
+  api:
+    command: ["opentelemetry-instrument", "uvicorn", "ares_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"]
+    environment:
+      OTEL_SERVICE_NAME: ares-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+
+  worker:
+    command: ["opentelemetry-instrument", "celery", "-A", "ares_api.worker.celery_app", "worker", "--loglevel=INFO", "--concurrency=1", "--without-gossip", "--without-mingle"]
+    environment:
+      OTEL_SERVICE_NAME: ares-worker
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./ops/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on: [api, alertmanager, otel-collector]
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+
+  alertmanager:
+    image: prom/alertmanager:v0.34.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - alertmanager_config:/etc/alertmanager:ro
+      - alertmanager_data:/alertmanager
+    depends_on:
+      alertmanager-config:
+        condition: service_completed_successfully
+    networks: [backend, edge]
+    security_opt: ["no-new-privileges:true"]
+
+  alertmanager-config:
+    image: python:3.12-alpine
+    restart: "no"
+    environment:
+      ARES_ALERT_WEBHOOK_URL: ""
+      ARES_ALERT_WEBHOOK_URL_FILE: /run/secrets/ARES_ALERT_WEBHOOK_URL
+    command: ["python", "/render-config.py"]
+    volumes:
+      - ./ops/monitoring/render-alertmanager-config.py:/render-config.py:ro
+      - alertmanager_config:/out
+    secrets:
+      - ARES_ALERT_WEBHOOK_URL
+    group_add:
+      - "${ARES_SECRETS_GID:-0}"
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.165.0
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./ops/monitoring/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+      - otel_queue_data:/var/lib/otelcol/storage
+    depends_on:
+      otel-queue-init:
+        condition: service_completed_successfully
+      loki:
+        condition: service_started
+      tempo:
+        condition: service_started
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+
+  otel-queue-init:
+    image: alpine:3.22
+    restart: "no"
+    user: "0:0"
+    command: ["sh", "-ec", "chown 10001:10001 /queue && chmod 0750 /queue"]
+    volumes:
+      - otel_queue_data:/queue
+    network_mode: none
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+
+  loki:
+    image: grafana/loki:3.7.9
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./ops/monitoring/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki_data:/loki
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+
+  tempo:
+    image: grafana/tempo:3.1.1
+    restart: unless-stopped
+    command: ["-target=all", "-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./ops/monitoring/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo_data:/var/tempo
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+
+  grafana:
+    image: grafana/grafana:13.3.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${ARES_GRAFANA_ADMIN_USER:-ares-admin}
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/ARES_GRAFANA_ADMIN_PASSWORD
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SERVER_ENABLE_GZIP: "true"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./ops/monitoring/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/ares.yaml:ro
+    secrets:
+      - ARES_GRAFANA_ADMIN_PASSWORD
+    group_add:
+      - "${ARES_SECRETS_GID:-0}"
+    depends_on: [prometheus, loki, tempo]
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:v1.12.1
+    restart: unless-stopped
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --path.rootfs=/rootfs
+      - --collector.textfile.directory=/textfile_collector
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro,rslave
+      - /var/lib/node_exporter/textfile_collector:/textfile_collector:ro
+    networks: [backend]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+volumes:
+  prometheus_data:
+  alertmanager_data:
+  alertmanager_config:
+  loki_data:
+  tempo_data:
+  grafana_data:
+  otel_queue_data:

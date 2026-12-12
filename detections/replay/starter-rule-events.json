@@ -1,0 +1,41 @@
+{
+  "rule_file": "detections/sigma/proc_creation_win_powershell_encoded_command.yml",
+  "cases": [
+    {
+      "name": "encoded-powershell-command",
+      "classification": "positive",
+      "expected_detection": true,
+      "event": {
+        "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "CommandLine": "powershell.exe -EncodedCommand SQBFAFgA"
+      }
+    },
+    {
+      "name": "ordinary-powershell-command",
+      "classification": "negative",
+      "expected_detection": false,
+      "event": {
+        "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "CommandLine": "powershell.exe -File C:\\Tools\\inventory.ps1"
+      }
+    },
+    {
+      "name": "encoded-command-in-non-powershell",
+      "classification": "negative",
+      "expected_detection": false,
+      "event": {
+        "Image": "C:\\Windows\\System32\\cmd.exe",
+        "CommandLine": "cmd.exe /c tool.exe -EncodedCommand sample"
+      }
+    },
+    {
+      "name": "known-benign-deployment-wrapper",
+      "classification": "known_false_positive",
+      "expected_detection": true,
+      "event": {
+        "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "CommandLine": "pwsh.exe -encodedcommand QwA6AFwA"
+      }
+    }
+  ]
+}

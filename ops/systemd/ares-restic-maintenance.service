@@ -1,0 +1,19 @@
+[Unit]
+Description=ARES off-host Restic integrity check and retention maintenance
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+EnvironmentFile=/etc/ares/restic-maintenance.env
+Environment=ARES_RESTIC_MAINTENANCE_CONFIRM=I_ACKNOWLEDGE_PRUNE
+Environment=RESTIC_CACHE_DIR=/var/cache/ares-restic-maintenance
+ExecStart=/usr/local/sbin/ares-restic-maintenance
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/restic/ares-production /var/cache/ares-restic-maintenance
+ReadOnlyPaths=/etc/ares/restic-password

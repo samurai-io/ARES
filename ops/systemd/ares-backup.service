@@ -1,0 +1,14 @@
+[Unit]
+Description=ARES X checksummed and encrypted off-host backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/ares
+Environment=ARES_BACKUP_ROOT=/var/backups/ares
+Environment=ARES_BACKUP_REQUIRE_OFFSITE=true
+Environment=ARES_NODE_EXPORTER_TEXTFILE_DIR=/var/lib/node_exporter/textfile_collector
+EnvironmentFile=/etc/ares/restic.env
+ExecStart=/opt/ares/scripts/backup-server.sh
+UMask=0077

@@ -1,0 +1,185 @@
+groups:
+  - name: ares-service-health
+    rules:
+      - alert: AresApiUnavailable
+        expr: up{job="ares-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: ARES API is not responding to Prometheus
+      - alert: AresTelemetryCollectorUnavailable
+        expr: up{job="otel-collector-internal"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: OpenTelemetry Collector is not responding to Prometheus
+      - alert: AresLogsBackendUnavailable
+        expr: up{job="loki"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Loki log storage is not responding to Prometheus
+      - alert: AresTracesBackendUnavailable
+        expr: up{job="tempo"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Tempo trace storage is not responding to Prometheus
+      - alert: AresDatabaseUnavailable
+        expr: ares_dependency_ready{dependency="postgres"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: ARES cannot reach PostgreSQL
+      - alert: AresRedisUnavailable
+        expr: ares_dependency_ready{dependency="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: ARES cannot reach Redis
+      - alert: AresWorkerMissing
+        expr: ares_worker_up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: No ARES worker heartbeat is live
+      - alert: AresDefenderSyncStale
+        expr: ares_defender_xdr_configured == 1 and ares_defender_xdr_sync_age_seconds > 3 * ares_defender_xdr_sync_interval_seconds
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Microsoft Defender XDR has not completed a sync in three configured intervals
+      - alert: AresDefenderSyncFailed
+        expr: ares_defender_xdr_configured == 1 and ares_defender_xdr_sync_failed == 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: The latest Microsoft Defender XDR sync failed
+      - alert: AresSensorMissing
+        expr: ares_sensor_configured == 1 and ares_sensor_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Configured network sensor heartbeat is stale or missing
+      - alert: AresZeekMissing
+        expr: ares_zeek_configured == 1 and ares_zeek_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Configured Zeek metadata sensor heartbeat is stale or missing
+      - alert: AresEveIngestionStale
+        expr: ares_sensor_configured == 1 and ares_eve_ingest_age_seconds > 60
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: EVE ingestion has not reported a successful poll recently
+      - alert: AresEveBacklogGrowing
+        expr: ares_sensor_configured == 1 and ares_eve_backlog_bytes > 10485760
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 10 MiB of EVE data is waiting to be ingested
+      - alert: AresZeekIngestionStale
+        expr: ares_zeek_configured == 1 and ares_zeek_ingest_age_seconds > 60
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Zeek metadata ingestion has not completed a successful poll recently
+      - alert: AresZeekBacklogGrowing
+        expr: ares_zeek_configured == 1 and ares_zeek_backlog_bytes > 10485760
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than 10 MiB of Zeek metadata is waiting to be ingested
+      - alert: AresEvidenceStorageLow
+        expr: ares_evidence_free_ratio < 0.15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Evidence storage has less than 15 percent free space
+      - alert: AresHostStorageLow
+        expr: node_filesystem_avail_bytes{mountpoint="/",fstype!~"overlay|tmpfs|squashfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"overlay|tmpfs|squashfs"} < 0.15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Host root storage has less than 15 percent free space
+      - alert: AresBackupStale
+        expr: absent(ares_backup_local_last_success_timestamp_seconds) or time() - max(ares_backup_local_last_success_timestamp_seconds) > 86400
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: No complete local ARES backup has completed within the 24-hour recovery point target
+      - alert: AresOffsiteBackupStale
+        expr: absent(ares_backup_offsite_last_success_timestamp_seconds) or time() - max(ares_backup_offsite_last_success_timestamp_seconds) > 86400
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: No encrypted off-host ARES backup has completed within the 24-hour recovery point target
+      - alert: AresPitrMonitorStale
+        expr: absent(ares_pitr_check_success_timestamp_seconds) or time() - max(ares_pitr_check_success_timestamp_seconds) > 600
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: PostgreSQL point-in-time recovery health checks have stopped reporting
+      - alert: AresPitrWalArchiveStale
+        expr: absent(ares_pitr_wal_last_archived_timestamp_seconds) or time() - max(ares_pitr_wal_last_archived_timestamp_seconds) > 300
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: PostgreSQL has not archived a WAL segment within five minutes
+      - alert: AresPitrWalArchiveFailing
+        expr: ares_pitr_wal_last_failed_timestamp_seconds > 0 and ares_pitr_wal_last_failed_timestamp_seconds > ares_pitr_wal_last_archived_timestamp_seconds
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: PostgreSQL WAL archiving is failing after its latest successful archive
+      - alert: AresPitrBaseBackupStale
+        expr: absent(ares_pitr_full_backup_last_success_timestamp_seconds) or time() - max(ares_pitr_full_backup_last_success_timestamp_seconds) > 108000
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: No successful pgBackRest base backup has completed within 30 hours
+      - alert: AresPitrOffsiteArchiveStale
+        expr: absent(ares_pitr_offsite_last_success_timestamp_seconds) or time() - max(ares_pitr_offsite_last_success_timestamp_seconds) > 1800
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: The encrypted off-host PostgreSQL PITR archive has not been synchronized within 30 minutes
+      - alert: AresTelemetryQueueNearFull
+        expr: sum(otelcol_exporter_queue_size) / sum(otelcol_exporter_queue_capacity) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: OpenTelemetry export queue is more than 80 percent full
+      - alert: AresTelemetryEnqueueFailed
+        expr: increase(otelcol_exporter_enqueue_failed_log_records[5m]) > 0 or increase(otelcol_exporter_enqueue_failed_spans[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: OpenTelemetry dropped logs or traces because its persistent queue is full

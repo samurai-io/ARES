@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly maintenance of the protected ARES Restic repository
+
+[Timer]
+OnCalendar=Sun *-*-* 03:20:00
+RandomizedDelaySec=20m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

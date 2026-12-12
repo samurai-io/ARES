@@ -1,0 +1,13 @@
+[Unit]
+Description=ARES X encrypted off-host PostgreSQL PITR archive snapshot
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/ares
+EnvironmentFile=/etc/ares/restic.env
+Environment=ARES_PGBACKREST_REPO_PATH=/var/lib/ares/pgbackrest
+Environment=ARES_NODE_EXPORTER_TEXTFILE_DIR=/var/lib/node_exporter/textfile_collector
+ExecStart=/bin/bash /opt/ares/scripts/offsite-pitr-sync.sh
+UMask=0077

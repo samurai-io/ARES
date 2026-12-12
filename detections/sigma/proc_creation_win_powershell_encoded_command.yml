@@ -1,0 +1,28 @@
+title: PowerShell Started With an Encoded Command
+id: a4c448f2-1b24-47e5-a842-3e73dc01740d
+status: test
+description: Detects PowerShell process creation with an encoded-command argument. Validate against local administrative tooling before promotion.
+references:
+  - https://attack.mitre.org/techniques/T1059/001/
+author: ARES X Detection Engineering
+date: 2026/11/09
+tags:
+  - attack.execution
+  - attack.t1059.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_image:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+  selection_encoded:
+    CommandLine|contains:
+      - ' -enc '
+      - ' -encodedcommand '
+  condition: selection_image and selection_encoded
+falsepositives:
+  - Approved administration scripts that launch PowerShell with encoded commands
+  - Software deployment systems that encode their PowerShell arguments
+level: medium

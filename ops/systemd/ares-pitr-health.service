@@ -1,0 +1,11 @@
+[Unit]
+Description=Check ARES PostgreSQL WAL archiving and pgBackRest recovery state
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/ares
+Environment=ARES_NODE_EXPORTER_TEXTFILE_DIR=/var/lib/node_exporter/textfile_collector
+ExecStart=/bin/bash /opt/ares/scripts/pitr-health.sh
+UMask=0077

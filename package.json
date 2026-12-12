@@ -1,0 +1,17 @@
+{
+  "name": "ares-x",
+  "version": "0.2.0",
+  "private": true,
+  "description": "ARES X production monorepo and local prototype",
+  "type": "module",
+  "workspaces": ["apps/web"],
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "test": "node --test",
+    "web:dev": "npm run dev --workspace apps/web",
+    "web:build": "npm run build --workspace apps/web",
+    "web:preview": "npm run preview --workspace apps/web"
+  },
+  "engines": { "node": ">=24.0.0" }
+}

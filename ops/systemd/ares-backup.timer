@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the ARES X backup each day
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

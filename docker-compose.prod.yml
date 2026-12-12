@@ -1,0 +1,350 @@
+services:
+  ollama:
+    profiles: [ai]
+    environment:
+      ARES_MODEL: ${ARES_MODEL:-qwen3:8b}
+      OLLAMA_NO_CLOUD: "1"
+
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ""
+      POSTGRES_PASSWORD_FILE: /run/secrets/ARES_POSTGRES_PASSWORD
+      PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
+      PGBACKREST_REPO1_CIPHER_PASS_FILE: /run/secrets/PGBACKREST_REPO1_CIPHER_PASS
+    secrets:
+      - source: ARES_POSTGRES_PASSWORD
+        target: ARES_POSTGRES_PASSWORD
+      - source: PGBACKREST_REPO1_CIPHER_PASS
+        target: PGBACKREST_REPO1_CIPHER_PASS
+    group_add:
+      - "${ARES_SECRETS_GID:-0}"
+
+  redis:
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=4m,mode=1777,noexec,nosuid
+    command:
+      - sh
+      - -ec
+      - |
+        password="$$(cat /run/secrets/ARES_REDIS_PASSWORD)"
+        case "$$password" in *[!A-Za-z0-9_-]*|'') echo "Redis password must be a nonempty URL-safe secret." >&2; exit 2;; esac
+        umask 077
+        printf '%s\n' 'appendonly yes' 'save 60 1000' "requirepass $$password" > /tmp/redis.conf
+        exec redis-server /tmp/redis.conf
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/ARES_REDIS_PASSWORD)\" redis-cli ping 2>/dev/null | grep -q PONG"]
+    secrets:
+      - ARES_REDIS_PASSWORD
+    group_add:
+      - "${ARES_SECRETS_GID:-0}"
+
+  migrate:
+    environment:
+      ARES_ENVIRONMENT: production
+      ARES_SECRET_KEY: ""
+      ARES_SECRET_KEY_FILE: /run/secrets/ARES_SECRET_KEY
+      ARES_SECURE_COOKIE: "true"
+      ARES_ALLOWED_HOSTS: '["${ARES_DOMAIN:?Set ARES_DOMAIN in .env.production}","web","api","localhost","127.0.0.1"]'
+      ARES_DB_PASSWORD: ""
+      ARES_DB_PASSWORD_FILE: /run/secrets/ARES_POSTGRES_PASSWORD
+      ARES_APP_DB_PASSWORD: ""
+      ARES_APP_DB_PASSWORD_FILE: /run/secrets/ARES_APP_DB_PASSWORD
+      ARES_REDIS_URL: redis://redis:6379/0
+      ARES_REDIS_PASSWORD_FILE: /run/secrets/ARES_REDIS_PASSWORD
+      ARES_CAPTURE_ENABLED: ${ARES_CAPTURE_ENABLED:-false}
+      ARES_CAPTURE_AGENT_KEY: ""
+      ARES_CAPTURE_AGENT_KEY_FILE: /run/secrets/ARES_CAPTURE_AGENT_KEY
+      ARES_CAPTURE_ANALYZER_KEY: ""
+      ARES_CAPTURE_ANALYZER_KEY_FILE: /run/secrets/ARES_CAPTURE_ANALYZER_KEY
+      ARES_CAPTURE_ENCRYPTION_KEY: ""
+      ARES_CAPTURE_ENCRYPTION_KEY_FILE: /run/secrets/ARES_CAPTURE_ENCRYPTION_KEY
+      ARES_ENTRA_CLIENT_SECRET: ""
+      ARES_ENTRA_CLIENT_SECRET_FILE: /run/secrets/ARES_ENTRA_CLIENT_SECRET
+      ARES_SCIM_TOKEN: ""
+      ARES_SCIM_TOKEN_FILE: /run/secrets/ARES_SCIM_TOKEN
+      ARES_OLLAMA_URL: ${ARES_OLLAMA_URL:-http://ollama:11434}
+      ARES_MODEL: ${ARES_MODEL:-qwen3:8b}
+    secrets:
+      - ARES_SECRET_KEY
+      - ARES_POSTGRES_PASSWORD
+      - ARES_APP_DB_PASSWORD
+      - ARES_REDIS_PASSWORD
+      - ARES_CAPTURE_AGENT_KEY
+      - ARES_CAPTURE_ANALYZER_KEY
+      - ARES_CAPTURE_ENCRYPTION_KEY
+      - ARES_ENTRA_CLIENT_SECRET
+      - ARES_SCIM_TOKEN
+    group_add:
+      - "${ARES_SECRETS_GID:-0}"
+
+  api:
+    environment:
+      ARES_ENVIRONMENT: production
+      ARES_AUTH_MFA_REQUIRED: "true"
+      ARES_SECRET_KEY: ""
+      ARES_SECRET_KEY_FILE: /run/secrets/ARES_SECRET_KEY
+      ARES_SECURE_COOKIE: "true"
+      ARES_ALLOWED_HOSTS: '["${ARES_DOMAIN:?Set ARES_DOMAIN in .env.production}","web","api","localhost","127.0.0.1"]'
+      ARES_DB_USER: ares_app
+      ARES_DB_PASSWORD: ""
+      ARES_DB_PASSWORD_FILE: /run/secrets/ARES_APP_DB_PASSWORD
+      ARES_APP_DB_PASSWORD: ""
+      ARES_APP_DB_PASSWORD_FILE: /run/secrets/ARES_APP_DB_PASSWORD
+      ARES_REDIS_URL: redis://redis:6379/0
+      ARES_REDIS_PASSWORD_FILE: /run/secrets/ARES_REDIS_PASSWORD
+      ARES_SMTP_HOST: ${ARES_SMTP_HOST:-}
+      ARES_SMTP_PORT: ${ARES_SMTP_PORT:-587}
+      ARES_SMTP_USERNAME: ${ARES_SMTP_USERNAME:-}
+      ARES_SMTP_PASSWORD: ""
+      ARES_SMTP_PASSWORD_FILE: /run/secrets/ARES_SMTP_PASSWORD
+      ARES_SMTP_FROM: ${ARES_SMTP_FROM:-}
+      ARES_SMTP_STARTTLS: ${ARES_SMTP_STARTTLS:-true}
+      ARES_SMTP_IMPLICIT_TLS: ${ARES_SMTP_IMPLICIT_TLS:-false}
+      ARES_CAPTURE_AGENT_KEY: ""
+      ARES_CAPTURE_AGENT_KEY_FILE: /run/secrets/ARES_CAPTURE_AGENT_KEY
+      ARES_CAPTURE_ANALYZER_KEY: ""
+      ARES_CAPTURE_ANALYZER_KEY_FILE: /run/secrets/ARES_CAPTURE_ANALYZER_KEY
+      ARES_CAPTURE_ENCRYPTION_KEY: ""
+      ARES_CAPTURE_ENCRYPTION_KEY_FILE: /run/secrets/ARES_CAPTURE_ENCRYPTION_KEY
+      ARES_ENTRA_CLIENT_SECRET: ""
+      ARES_ENTRA_CLIENT_SECRET_FILE: /run/secrets/ARES_ENTRA_CLIENT_SECRET
+      ARES_SCIM_TOKEN: ""
+      ARES_SCIM_TOKEN_FILE: /run/secrets/ARES_SCIM_TOKEN
+      ARES_SYSMON_INGEST_KEY: ""
+      ARES_SYSMON_INGEST_KEY_FILE: /run/secrets/ARES_SYSMON_INGEST_KEY
+      ARES_SENSOR_ENABLED: ${ARES_SENSOR_ENABLED:-false}
+      ARES_SENSOR_TENANT_ID: ${ARES_SENSOR_TENANT_ID:-}
+      ARES_SENSOR_INTERFACE: ${ARES_SENSOR_INTERFACE:-}
+      ARES_SENSOR_EVE_PATH: /var/log/suricata/eve-*.json
+      ARES_SENSOR_HEARTBEAT_PATH: /var/log/suricata/sensor-heartbeat
+      ARES_SENSOR_RETENTION_DAYS: ${ARES_SENSOR_RETENTION_DAYS:-30}
+      ARES_ZEEK_ENABLED: ${ARES_ZEEK_ENABLED:-false}
+      ARES_ZEEK_TENANT_ID: ${ARES_ZEEK_TENANT_ID:-}
+      ARES_ZEEK_LOG_PATH: /var/log/zeek
+      ARES_ZEEK_HEARTBEAT_PATH: /var/log/zeek/zeek-heartbeat
+      ARES_ZEEK_RETENTION_DAYS: ${ARES_ZEEK_RETENTION_DAYS:-7}
+      ARES_HOST_MONITOR_INGEST_KEY: ""
+      ARES_HOST_MONITOR_INGEST_KEY_FILE: /run/secrets/ARES_HOST_MONITOR_INGEST_KEY
+      ARES_HOST_MONITOR_TENANT_ID: ${ARES_HOST_MONITOR_TENANT_ID:-}
+      ARES_OLLAMA_URL: ${ARES_OLLAMA_URL:-http://ollama:11434}
+      ARES_MODEL: ${ARES_MODEL:-qwen3:8b}
+      ARES_DEFENDER_XDR_ENABLED: ${ARES_DEFENDER_XDR_ENABLED:-false}
+      ARES_DEFENDER_ENTRA_TENANT_ID: ${ARES_DEFENDER_ENTRA_TENANT_ID:-}
+      ARES_DEFENDER_CLIENT_ID: ${ARES_DEFENDER_CLIENT_ID:-}
+      ARES_DEFENDER_CLIENT_SECRET: ""
+      ARES_DEFENDER_CLIENT_SECRET_FILE: /run/secrets/ARES_DEFENDER_CLIENT_SECRET
+      ARES_DEFENDER_ARES_TENANT_ID: ${ARES_DEFENDER_ARES_TENANT_ID:-}
+      ARES_DEFENDER_SYNC_USER_ID: ${ARES_DEFENDER_SYNC_USER_ID:-}
+      ARES_DEFENDER_SYNC_INTERVAL_SECONDS: ${ARES_DEFENDER_SYNC_INTERVAL_SECONDS:-300}
+      ARES_DEFENDER_SYNC_OVERLAP_MINUTES: ${ARES_DEFENDER_SYNC_OVERLAP_MINUTES:-15}
+      ARES_DEFENDER_SYNC_INITIAL_LOOKBACK_HOURS: ${ARES_DEFENDER_SYNC_INITIAL_LOOKBACK_HOURS:-24}
+      ARES_WAZUH_INGEST_KEY: ""
+      ARES_WAZUH_INGEST_KEY_FILE: /run/secrets/ARES_WAZUH_INGEST_KEY
+      ARES_WAZUH_TENANT_ID: ${ARES_WAZUH_TENANT_ID:-}
+      ARES_WAZUH_SYNC_USER_ID: ${ARES_WAZUH_SYNC_USER_ID:-}
+    secrets:
+      - ARES_SECRET_KEY
+      - ARES_APP_DB_PASSWORD
+      - ARES_REDIS_PASSWORD
+      - ARES_SYSMON_INGEST_KEY
+      - ARES_HOST_MONITOR_INGEST_KEY
+      - ARES_CAPTURE_AGENT_KEY
+      - ARES_CAPTURE_ANALYZER_KEY
+      - ARES_CAPTURE_ENCRYPTION_KEY
+      - ARES_ENTRA_CLIENT_SECRET
+      - ARES_SCIM_TOKEN
+      - ARES_SMTP_PASSWORD
+      - ARES_DEFENDER_CLIENT_SECRET
+      - ARES_WAZUH_INGEST_KEY
+    group_add:
+      - "${ARES_SECRETS_GID:-0}"
+
+  worker:
+    environment:
+      ARES_ENVIRONMENT: production
+      ARES_SECRET_KEY: ""
+      ARES_SECRET_KEY_FILE: /run/secrets/ARES_SECRET_KEY
+      ARES_SECURE_COOKIE: "true"
+      ARES_ALLOWED_HOSTS: '["${ARES_DOMAIN:?Set ARES_DOMAIN in .env.production}","web","api","localhost","127.0.0.1"]'
+      ARES_DB_USER: ares_app
+      ARES_DB_PASSWORD: ""
+      ARES_DB_PASSWORD_FILE: /run/secrets/ARES_APP_DB_PASSWORD
+      ARES_APP_DB_PASSWORD: ""
+      ARES_APP_DB_PASSWORD_FILE: /run/secrets/ARES_APP_DB_PASSWORD
+      ARES_REDIS_URL: redis://redis:6379/0
+      ARES_REDIS_PASSWORD_FILE: /run/secrets/ARES_REDIS_PASSWORD
+      ARES_CAPTURE_AGENT_KEY: ""
+      ARES_CAPTURE_AGENT_KEY_FILE: /run/secrets/ARES_CAPTURE_AGENT_KEY
+      ARES_CAPTURE_ANALYZER_KEY: ""
+      ARES_CAPTURE_ANALYZER_KEY_FILE: /run/secrets/ARES_CAPTURE_ANALYZER_KEY
+      ARES_CAPTURE_ENCRYPTION_KEY: ""
+      ARES_CAPTURE_ENCRYPTION_KEY_FILE: /run/secrets/ARES_CAPTURE_ENCRYPTION_KEY
+      ARES_ENTRA_CLIENT_SECRET: ""
+      ARES_ENTRA_CLIENT_SECRET_FILE: /run/secrets/ARES_ENTRA_CLIENT_SECRET
+      ARES_SCIM_TOKEN: ""
+      ARES_SCIM_TOKEN_FILE: /run/secrets/ARES_SCIM_TOKEN
+      ARES_OLLAMA_URL: ${ARES_OLLAMA_URL:-http://ollama:11434}
+      ARES_MODEL: ${ARES_MODEL:-qwen3:8b}
+      ARES_DEFENDER_XDR_ENABLED: ${ARES_DEFENDER_XDR_ENABLED:-false}
+      ARES_DEFENDER_ENTRA_TENANT_ID: ${ARES_DEFENDER_ENTRA_TENANT_ID:-}
+      ARES_DEFENDER_CLIENT_ID: ${ARES_DEFENDER_CLIENT_ID:-}
+      ARES_DEFENDER_CLIENT_SECRET: ""
+      ARES_DEFENDER_CLIENT_SECRET_FILE: /run/secrets/ARES_DEFENDER_CLIENT_SECRET
+      ARES_DEFENDER_ARES_TENANT_ID: ${ARES_DEFENDER_ARES_TENANT_ID:-}
+      ARES_DEFENDER_SYNC_USER_ID: ${ARES_DEFENDER_SYNC_USER_ID:-}
+      ARES_DEFENDER_SYNC_INTERVAL_SECONDS: ${ARES_DEFENDER_SYNC_INTERVAL_SECONDS:-300}
+      ARES_DEFENDER_SYNC_OVERLAP_MINUTES: ${ARES_DEFENDER_SYNC_OVERLAP_MINUTES:-15}
+      ARES_DEFENDER_SYNC_INITIAL_LOOKBACK_HOURS: ${ARES_DEFENDER_SYNC_INITIAL_LOOKBACK_HOURS:-24}
+    volumes:
+      - evidence_data:/var/lib/ares/evidence
+    secrets:
+      - ARES_SECRET_KEY
+      - ARES_APP_DB_PASSWORD
+      - ARES_REDIS_PASSWORD
+      - ARES_CAPTURE_AGENT_KEY
+      - ARES_CAPTURE_ANALYZER_KEY
+      - ARES_CAPTURE_ENCRYPTION_KEY
+      - ARES_ENTRA_CLIENT_SECRET
+      - ARES_SCIM_TOKEN
+      - ARES_DEFENDER_CLIENT_SECRET
+    group_add:
+      - "${ARES_SECRETS_GID:-0}"
+
+  scheduler:
+    environment:
+      ARES_ENVIRONMENT: production
+      ARES_SECRET_KEY: ""
+      ARES_SECRET_KEY_FILE: /run/secrets/ARES_SECRET_KEY
+      ARES_SECURE_COOKIE: "true"
+      ARES_ALLOWED_HOSTS: '["${ARES_DOMAIN:?Set ARES_DOMAIN in .env.production}","web","api","localhost","127.0.0.1"]'
+      ARES_DB_USER: ares_app
+      ARES_DB_PASSWORD: ""
+      ARES_DB_PASSWORD_FILE: /run/secrets/ARES_APP_DB_PASSWORD
+      ARES_APP_DB_PASSWORD: ""
+      ARES_APP_DB_PASSWORD_FILE: /run/secrets/ARES_APP_DB_PASSWORD
+      ARES_REDIS_URL: redis://redis:6379/0
+      ARES_REDIS_PASSWORD_FILE: /run/secrets/ARES_REDIS_PASSWORD
+      ARES_CAPTURE_ENABLED: ${ARES_CAPTURE_ENABLED:-false}
+      ARES_CAPTURE_AGENT_KEY: ""
+      ARES_CAPTURE_AGENT_KEY_FILE: /run/secrets/ARES_CAPTURE_AGENT_KEY
+      ARES_CAPTURE_ANALYZER_KEY: ""
+      ARES_CAPTURE_ANALYZER_KEY_FILE: /run/secrets/ARES_CAPTURE_ANALYZER_KEY
+      ARES_CAPTURE_ENCRYPTION_KEY: ""
+      ARES_CAPTURE_ENCRYPTION_KEY_FILE: /run/secrets/ARES_CAPTURE_ENCRYPTION_KEY
+      ARES_ENTRA_CLIENT_SECRET: ""
+      ARES_ENTRA_CLIENT_SECRET_FILE: /run/secrets/ARES_ENTRA_CLIENT_SECRET
+      ARES_SCIM_TOKEN: ""
+      ARES_SCIM_TOKEN_FILE: /run/secrets/ARES_SCIM_TOKEN
+      ARES_DEFENDER_SYNC_INTERVAL_SECONDS: ${ARES_DEFENDER_SYNC_INTERVAL_SECONDS:-300}
+    secrets:
+      - ARES_SECRET_KEY
+      - ARES_APP_DB_PASSWORD
+      - ARES_REDIS_PASSWORD
+      - ARES_CAPTURE_AGENT_KEY
+      - ARES_CAPTURE_ANALYZER_KEY
+      - ARES_CAPTURE_ENCRYPTION_KEY
+      - ARES_ENTRA_CLIENT_SECRET
+      - ARES_SCIM_TOKEN
+    group_add:
+      - "${ARES_SECRETS_GID:-0}"
+
+  sensor:
+    environment:
+      ARES_CAPTURE_AGENT_KEY: ""
+      ARES_CAPTURE_AGENT_KEY_FILE: /run/secrets/ARES_CAPTURE_AGENT_KEY
+      ARES_CAPTURE_ENCRYPTION_KEY: ""
+      ARES_CAPTURE_ENCRYPTION_KEY_FILE: /run/secrets/ARES_CAPTURE_ENCRYPTION_KEY
+    secrets:
+      - ARES_CAPTURE_AGENT_KEY
+      - ARES_CAPTURE_ENCRYPTION_KEY
+    group_add:
+      - "${ARES_SECRETS_GID:-0}"
+
+  capture-analyzer:
+    environment:
+      ARES_CAPTURE_ANALYZER_KEY: ""
+      ARES_CAPTURE_ANALYZER_KEY_FILE: /run/secrets/ARES_CAPTURE_ANALYZER_KEY
+      ARES_CAPTURE_ENCRYPTION_KEY: ""
+      ARES_CAPTURE_ENCRYPTION_KEY_FILE: /run/secrets/ARES_CAPTURE_ENCRYPTION_KEY
+    secrets:
+      - ARES_CAPTURE_ANALYZER_KEY
+      - ARES_CAPTURE_ENCRYPTION_KEY
+    group_add:
+      - "${ARES_SECRETS_GID:-0}"
+
+  web:
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    init: true
+    environment:
+      ARES_DOMAIN: ${ARES_DOMAIN:?Set ARES_DOMAIN in .env.production}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    networks: [edge]
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+      - /var/run:size=4m,noexec,nosuid
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null --header 'Host: $${ARES_DOMAIN}' http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+secrets:
+  ARES_SECRET_KEY:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_SECRET_KEY
+  ARES_POSTGRES_PASSWORD:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_POSTGRES_PASSWORD
+  ARES_APP_DB_PASSWORD:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_APP_DB_PASSWORD
+  ARES_REDIS_PASSWORD:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_REDIS_PASSWORD
+  ARES_GRAFANA_ADMIN_PASSWORD:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_GRAFANA_ADMIN_PASSWORD
+  ARES_SYSMON_INGEST_KEY:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_SYSMON_INGEST_KEY
+  ARES_HOST_MONITOR_INGEST_KEY:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_HOST_MONITOR_INGEST_KEY
+  ARES_CAPTURE_AGENT_KEY:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_CAPTURE_AGENT_KEY
+  ARES_CAPTURE_ANALYZER_KEY:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_CAPTURE_ANALYZER_KEY
+  ARES_CAPTURE_ENCRYPTION_KEY:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_CAPTURE_ENCRYPTION_KEY
+  PGBACKREST_REPO1_CIPHER_PASS:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/PGBACKREST_REPO1_CIPHER_PASS
+  ARES_ENTRA_CLIENT_SECRET:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_ENTRA_CLIENT_SECRET
+  ARES_SCIM_TOKEN:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_SCIM_TOKEN
+  ARES_SMTP_PASSWORD:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_SMTP_PASSWORD
+  ARES_DEFENDER_CLIENT_SECRET:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_DEFENDER_CLIENT_SECRET
+  ARES_WAZUH_INGEST_KEY:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_WAZUH_INGEST_KEY
+  ARES_ALERT_WEBHOOK_URL:
+    file: ${ARES_SECRETS_DIR:?Set ARES_SECRETS_DIR to the managed secret files directory}/ARES_ALERT_WEBHOOK_URL

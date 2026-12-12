@@ -1,0 +1,110 @@
+.finding-row {
+  grid-template-columns: 8px minmax(100px, 1fr) auto auto minmax(150px, auto) auto;
+}
+
+.finding-agent-action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.finding-agent-action select {
+  max-width: 155px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #0b1317;
+  color: var(--muted);
+  padding: 5px 7px;
+  font-size: 9px;
+}
+
+.finding-agent-action small {
+  flex-basis: 100%;
+  color: var(--muted);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.agent-card .status-pill.approved {
+  color: #8fe0b7;
+}
+
+.agent-history {
+  margin-top: 14px;
+}
+
+.agent-history .panel-heading h2 {
+  margin: 5px 0 0;
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.agent-task-list {
+  display: grid;
+  gap: 9px;
+}
+
+.agent-task-card {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0d1519;
+  padding: 12px;
+}
+
+.agent-task-top,
+.agent-task-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.agent-task-top strong {
+  font-size: 10px;
+  text-transform: capitalize;
+}
+
+.agent-task-card p {
+  margin: 9px 0;
+  color: #9eafb3;
+  font-size: 10px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.agent-task-meta {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  color: #74868d;
+  font-size: 9px;
+}
+
+@media (max-width: 1120px) {
+  .finding-row {
+    grid-template-columns: 8px minmax(100px, 1fr) auto auto;
+  }
+  .finding-agent-action {
+    grid-column: 2 / 4;
+    justify-content: flex-start;
+  }
+  .finding-agent-action small {
+    text-align: left;
+  }
+}
+
+@media (max-width: 760px) {
+  .finding-row {
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+  }
+  .finding-agent-action,
+  .finding-row > .review-button {
+    grid-column: 2 / 4;
+    justify-self: start;
+  }
+  .agent-task-meta {
+    display: grid;
+  }
+}
