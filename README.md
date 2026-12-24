@@ -1,3 +1,5 @@
+<h1 align="center">ARES X — AI Cybersecurity Platform</h1>
+
 <div align="center">
 
 <img src="assets/banner.svg" alt="ARES X: self-hosted, human-governed, proof-first security platform" width="100%">
@@ -9,6 +11,10 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-backed-22E4FF?style=for-the-badge&logo=postgresql&logoColor=white&labelColor=070A18)
 ![Docker](https://img.shields.io/badge/Docker-Compose_v2-22E4FF?style=for-the-badge&logo=docker&logoColor=white&labelColor=070A18)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-FF2E88?style=for-the-badge&labelColor=070A18)](LICENSE)
+
+[![GitHub stars](https://img.shields.io/github/stars/samurai-io/ARES?style=social)](https://github.com/samurai-io/ARES/stargazers)
+
+**Most scanners detect. ARES proves.**
 
 [Quick start](#quick-start) · [Capabilities](#core-capabilities) · [Architecture](#architecture) · [Limitations](#important-limitations) · [Docs](#documentation)
 
@@ -404,6 +410,8 @@ ARES X is intentionally explicit about what it does and does not provide:
 
 ## Contributing
 
+New here? Try the quick start in an authorized lab, share installation feedback, or help improve documentation and reproducible benchmarks. If ARES X is useful to you, consider starring the repository.
+
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. In short:
 
 - Preserve authorization, scope, approval, sandbox, and untrusted-content boundaries.
@@ -427,4 +435,3 @@ ARES X is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)
 
 **No proof, no finding. No permission, no test.**
 </div>
-# ARES
