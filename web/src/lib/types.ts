@@ -6,6 +6,7 @@ export type PageId =
   | "graph"
   | "findings"
   | "reports"
+  | "grc"
   | "traffic"
   | "soc"
   | "siem"
@@ -45,6 +46,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "graph", path: "/graph", label: "Exploration Graph", icon: "graph", group: "Work", hint: "Visual map of goals, intents, facts, and findings" },
   { id: "findings", path: "/findings", label: "Findings", icon: "findings", group: "Work", hint: "Evidence-backed issues with verification tiers" },
   { id: "reports", path: "/reports", label: "Reports & Evidence", icon: "reports", group: "Work", hint: "Export MD/JSON/CSV reports and inspect proof" },
+  { id: "grc", path: "/grc", label: "Security & Compliance", icon: "shield", group: "Work", hint: "Risks, controls, policies, treatments, vendors, and audit evidence" },
   { id: "traffic", path: "/traffic", label: "Traffic", icon: "traffic", group: "Work", hint: "Hash-chained HTTP receipts and scoped replay" },
   // Defense (SOC, SIEM & Packet Analysis)
   { id: "soc", path: "/soc", label: "SOC & Alerts", icon: "soc", group: "Defense", accent: "blue", hint: "Real-time alert triage, MITRE ATT&CK, and incidents" },

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/samurai-io/ares/grc"
 	"github.com/samurai-io/ares/intercept"
 	"github.com/samurai-io/ares/llmpool"
 	"github.com/samurai-io/ares/llmrec"
@@ -164,6 +165,9 @@ type Store interface {
 	ListPacketCaptures(ctx context.Context) ([]netcap.Capture, error)
 	GetPacketCapture(ctx context.Context, id string) (netcap.Capture, []netcap.Packet, error)
 	DeletePacketCapture(ctx context.Context, id string) error
+
+	// GRC platform persistence
+	grc.Store
 }
 
 func fromReportFinding(f report.Finding) Finding {

@@ -620,3 +620,275 @@ CREATE INDEX IF NOT EXISTS idx_soc_alerts_status ON soc_alerts(status);
 CREATE INDEX IF NOT EXISTS idx_soc_alerts_created ON soc_alerts(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_soc_incidents_created ON soc_incidents(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_packet_captures_created ON packet_captures(created_at DESC);
+
+-- GRC PLATFORM: versioned frameworks, controls, risk register, policies,
+-- treatments, vendors, human approvals, and continuous assessment runs --------
+CREATE TABLE IF NOT EXISTS grc_frameworks (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    version TEXT NOT NULL,
+    publisher TEXT NOT NULL DEFAULT '',
+    license TEXT NOT NULL DEFAULT '',
+    license_url TEXT NOT NULL DEFAULT '',
+    source_url TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    builtin BOOLEAN NOT NULL DEFAULT FALSE,
+    imported_by TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (name, version)
+);
+CREATE TABLE IF NOT EXISTS grc_controls (
+    id TEXT PRIMARY KEY,
+    framework_id TEXT NOT NULL REFERENCES grc_frameworks(id) ON DELETE CASCADE,
+    framework_name TEXT NOT NULL DEFAULT '',
+    framework_version TEXT NOT NULL DEFAULT '',
+    control_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    requirement TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT '',
+    guidance TEXT NOT NULL DEFAULT '',
+    applicability TEXT NOT NULL DEFAULT '',
+    default_owner TEXT NOT NULL DEFAULT '',
+    method TEXT NOT NULL DEFAULT '',
+    remediation_requirements TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (framework_id, control_id)
+);
+CREATE TABLE IF NOT EXISTS grc_control_assessments (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL DEFAULT '',
+    organization_id TEXT NOT NULL DEFAULT 'default',
+    control_id TEXT NOT NULL REFERENCES grc_controls(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'not_assessed',
+    applicability TEXT NOT NULL DEFAULT '',
+    owner TEXT NOT NULL DEFAULT '',
+    method TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    assessed_by TEXT NOT NULL DEFAULT '',
+    evidence_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+    finding_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+    proposed_status TEXT NOT NULL DEFAULT '',
+    proposed_by TEXT NOT NULL DEFAULT '',
+    proposal_rationale TEXT NOT NULL DEFAULT '',
+    validation_status TEXT NOT NULL DEFAULT 'not_required',
+    reviewed_by TEXT NOT NULL DEFAULT '',
+    assessed_at TIMESTAMPTZ,
+    review_deadline TIMESTAMPTZ,
+    next_review_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS grc_evidence_mappings (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL DEFAULT '',
+    organization_id TEXT NOT NULL DEFAULT 'default',
+    control_id TEXT NOT NULL REFERENCES grc_controls(id) ON DELETE CASCADE,
+    assessment_id TEXT NOT NULL DEFAULT '',
+    evidence_id TEXT NOT NULL DEFAULT '',
+    evidence_kind TEXT NOT NULL DEFAULT '',
+    evidence_digest TEXT NOT NULL DEFAULT '',
+    evidence_source TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'valid',
+    notes TEXT NOT NULL DEFAULT '',
+    linked_by TEXT NOT NULL DEFAULT '',
+    expires_at TIMESTAMPTZ,
+    verified_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS grc_risks (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL DEFAULT '',
+    organization_id TEXT NOT NULL DEFAULT 'default',
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT '',
+    asset_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+    finding_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+    business_impact INT NOT NULL,
+    likelihood INT NOT NULL,
+    inherent_score INT NOT NULL,
+    residual_likelihood INT NOT NULL,
+    residual_impact INT NOT NULL,
+    residual_score INT NOT NULL,
+    scoring_method TEXT NOT NULL DEFAULT 'likelihood_x_impact',
+    scoring_config JSONB NOT NULL DEFAULT '{}'::jsonb,
+    status TEXT NOT NULL DEFAULT 'open',
+    owner TEXT NOT NULL DEFAULT '',
+    existing_controls TEXT NOT NULL DEFAULT '',
+    treatment_plan TEXT NOT NULL DEFAULT '',
+    treatment_strategy TEXT NOT NULL DEFAULT '',
+    review_deadline TIMESTAMPTZ,
+    appetite_threshold INT NOT NULL DEFAULT 6,
+    tolerance_threshold INT NOT NULL DEFAULT 12,
+    acceptance_status TEXT NOT NULL DEFAULT 'none',
+    acceptance_approval_id TEXT NOT NULL DEFAULT '',
+    acceptance_approved_by TEXT NOT NULL DEFAULT '',
+    acceptance_approved_at TIMESTAMPTZ,
+    acceptance_justification TEXT NOT NULL DEFAULT '',
+    history JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS grc_policies (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL DEFAULT '',
+    organization_id TEXT NOT NULL DEFAULT 'default',
+    title TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    owner TEXT NOT NULL DEFAULT '',
+    lifecycle_state TEXT NOT NULL DEFAULT 'draft',
+    current_version INT NOT NULL DEFAULT 1,
+    effective_at TIMESTAMPTZ,
+    review_deadline TIMESTAMPTZ,
+    next_review_at TIMESTAMPTZ,
+    published_at TIMESTAMPTZ,
+    approved_by TEXT NOT NULL DEFAULT '',
+    approval_id TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS grc_policy_versions (
+    id TEXT PRIMARY KEY,
+    policy_id TEXT NOT NULL REFERENCES grc_policies(id) ON DELETE CASCADE,
+    version INT NOT NULL,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    change_summary TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'draft',
+    created_by TEXT NOT NULL DEFAULT '',
+    approved_by TEXT NOT NULL DEFAULT '',
+    approved_at TIMESTAMPTZ,
+    effective_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (policy_id, version)
+);
+CREATE TABLE IF NOT EXISTS grc_policy_exceptions (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL DEFAULT '',
+    organization_id TEXT NOT NULL DEFAULT 'default',
+    policy_id TEXT NOT NULL REFERENCES grc_policies(id) ON DELETE CASCADE,
+    reason TEXT NOT NULL,
+    scope TEXT NOT NULL DEFAULT '',
+    compensating_controls TEXT NOT NULL DEFAULT '',
+    expires_at TIMESTAMPTZ,
+    status TEXT NOT NULL DEFAULT 'pending',
+    requested_by TEXT NOT NULL DEFAULT '',
+    decided_by TEXT NOT NULL DEFAULT '',
+    decision_note TEXT NOT NULL DEFAULT '',
+    decided_at TIMESTAMPTZ,
+    approval_id TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS grc_treatments (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL DEFAULT '',
+    organization_id TEXT NOT NULL DEFAULT 'default',
+    risk_id TEXT NOT NULL REFERENCES grc_risks(id) ON DELETE CASCADE,
+    strategy TEXT NOT NULL,
+    description TEXT NOT NULL,
+    owner TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'planned',
+    due_date TIMESTAMPTZ,
+    milestones JSONB NOT NULL DEFAULT '[]'::jsonb,
+    remediation_task TEXT NOT NULL DEFAULT '',
+    task_id TEXT NOT NULL DEFAULT '',
+    verification_requirements JSONB NOT NULL DEFAULT '[]'::jsonb,
+    verification_evidence_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+    verification_notes TEXT NOT NULL DEFAULT '',
+    verified_by TEXT NOT NULL DEFAULT '',
+    verified_at TIMESTAMPTZ,
+    expected_residual_score INT NOT NULL DEFAULT 0,
+    approval_id TEXT NOT NULL DEFAULT '',
+    history JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS grc_vendors (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL DEFAULT '',
+    organization_id TEXT NOT NULL DEFAULT 'default',
+    name TEXT NOT NULL,
+    service_description TEXT NOT NULL DEFAULT '',
+    business_criticality TEXT NOT NULL DEFAULT 'medium',
+    data_access_classification TEXT NOT NULL DEFAULT '',
+    owner TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'onboarding',
+    onboarding_status TEXT NOT NULL DEFAULT 'pending_approval',
+    risk_rating TEXT NOT NULL DEFAULT 'medium',
+    risk_score INT NOT NULL DEFAULT 0,
+    contract_refs JSONB NOT NULL DEFAULT '[]'::jsonb,
+    certification_refs JSONB NOT NULL DEFAULT '[]'::jsonb,
+    assessment_evidence_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+    supply_chain_risk_notes TEXT NOT NULL DEFAULT '',
+    offboarding_record TEXT NOT NULL DEFAULT '',
+    review_interval_days INT NOT NULL DEFAULT 365,
+    next_review_at TIMESTAMPTZ,
+    approval_id TEXT NOT NULL DEFAULT '',
+    approved_by TEXT NOT NULL DEFAULT '',
+    approved_at TIMESTAMPTZ,
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS grc_vendor_assessments (
+    id TEXT PRIMARY KEY,
+    vendor_id TEXT NOT NULL REFERENCES grc_vendors(id) ON DELETE CASCADE,
+    project_id TEXT NOT NULL DEFAULT '',
+    organization_id TEXT NOT NULL DEFAULT 'default',
+    questionnaire JSONB NOT NULL DEFAULT '[]'::jsonb,
+    responses JSONB NOT NULL DEFAULT '{}'::jsonb,
+    evidence_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+    score INT NOT NULL DEFAULT 0,
+    risk_rating TEXT NOT NULL DEFAULT 'medium',
+    status TEXT NOT NULL DEFAULT 'pending_review',
+    assessor TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    assessed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    next_review_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS grc_approvals (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL DEFAULT '',
+    organization_id TEXT NOT NULL DEFAULT 'default',
+    resource_type TEXT NOT NULL,
+    resource_id TEXT NOT NULL,
+    action TEXT NOT NULL,
+    requested_by TEXT NOT NULL DEFAULT '',
+    rationale TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    decided_by TEXT NOT NULL DEFAULT '',
+    decision_note TEXT NOT NULL DEFAULT '',
+    decided_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS grc_assessment_runs (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL DEFAULT '',
+    organization_id TEXT NOT NULL DEFAULT 'default',
+    trigger TEXT NOT NULL DEFAULT 'manual',
+    status TEXT NOT NULL DEFAULT 'completed',
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ,
+    summary JSONB NOT NULL DEFAULT '{}'::jsonb,
+    gaps JSONB NOT NULL DEFAULT '[]'::jsonb,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_grc_controls_framework ON grc_controls(framework_id);
+CREATE INDEX IF NOT EXISTS idx_grc_assessments_project ON grc_control_assessments(project_id, control_id);
+CREATE INDEX IF NOT EXISTS idx_grc_evidence_control ON grc_evidence_mappings(control_id, project_id);
+CREATE INDEX IF NOT EXISTS idx_grc_risks_project ON grc_risks(project_id, status);
+CREATE INDEX IF NOT EXISTS idx_grc_policies_project ON grc_policies(project_id, lifecycle_state);
+CREATE INDEX IF NOT EXISTS idx_grc_treatments_risk ON grc_treatments(risk_id, project_id);
+CREATE INDEX IF NOT EXISTS idx_grc_vendors_project ON grc_vendors(project_id, status);
+CREATE INDEX IF NOT EXISTS idx_grc_approvals_status ON grc_approvals(status, project_id);
+CREATE INDEX IF NOT EXISTS idx_grc_runs_project ON grc_assessment_runs(project_id, started_at DESC);

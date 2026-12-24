@@ -20,7 +20,7 @@
 
 </div>
 
-ARES X is a Go + PostgreSQL platform for **explicitly authorized** security testing, SOC triage, and defensive investigation. It combines a bounded 20-agent runtime, multi-provider LLM gateway, scoped tool execution, human approval gates, sandboxed workers, SIEM/detection tooling, a pure-Go packet analyzer, lightweight ML triage, evidence capture, and an embedded React/Tailwind dashboard.
+ARES X is a Go + PostgreSQL platform for **explicitly authorized** security testing, SOC triage, and defensive investigation. It combines a bounded 20-agent runtime, multi-provider LLM gateway, scoped tool execution, human approval gates, sandboxed workers, SIEM/detection tooling, a pure-Go packet analyzer, lightweight ML triage, evidence capture, an integrated GRC / Security & Compliance workspace (risk register, versioned controls, policy lifecycle, treatments, vendors, continuous compliance), and an embedded React/Tailwind dashboard.
 
 > [!WARNING]
 > **Authorization required.** Use ARES X only against systems you own or have explicit written permission to test. Scope allows/blocks, project ownership verification, approval gates, egress policy, and sandbox controls are enforced by design. Do not weaken them in production.
@@ -164,6 +164,22 @@ ARES X is a Go + PostgreSQL platform for **explicitly authorized** security test
 </details>
 
 <details>
+<summary><b>🧭 Security &amp; Compliance (GRC) workspace</b></summary>
+
+- **Single workspace:** `Security & Compliance` (`/grc`) with Overview, Risk Register, Compliance, Policies, Risk Treatment, Vendors, and Audit & Evidence tabs using real `/api/grc/` endpoints.
+- **Risk register:** unique records linked to stored assets/findings, 1–5 likelihood × business impact deterministic scoring (1–25; configurable weighted method), inherent/residual scores, appetite/tolerance thresholds, review deadlines, immutable history, acceptance approval, deterministic 5×5 heatmaps. AI score recommendations return `applied:false` and require human review; CVSS severity is never treated as business risk.
+- **Versioned compliance:** license-aware starter catalog (NIST CSF 2.0, NIST SP 800-53 Rev. 5, ISO/IEC 27001:2022, CIS Controls v8.1, SOC 2, PCI DSS v4.0.1, GDPR, India DPDP Act 2023, OWASP ASVS 5.0) with concise original summaries plus admin-only operator imports (`license_acknowledged: true`, bounded to 2000 controls). Controls track applicability, owner, method, evidence, findings, assessment history, review dates, and remediation requirements.
+- **Evidence-grounded controls:** statuses `not_assessed`, `effective`, `partially_effective`, `ineffective`, `not_applicable`, `evidence_expired`. AI mappings stay pending until human validation. `grc.Evaluate` only downgrades/marks unknown or expired, never promotes to effective, and treats missing/expired evidence as unknown.
+- **Policy lifecycle:** `draft → review → approval → published → periodic_review → archived`, version history, ownership, effective dates, review deadlines, publication approval gate, and justified/time-boxed exceptions with compensating controls.
+- **Risk treatment:** `mitigate`, `accept`, `transfer`, `avoid` plans with owners, milestones, due dates, expected residual score, verification requirements, history, overdue gaps, and evidence-verified human closure. Remediation tasks reuse the existing task engine only for verified projects with active permission and never auto-close treatments.
+- **Vendor risk:** inventory, service description, criticality, data-access classification, contract/certification references, stored assessment evidence, supply-chain notes, review schedules, deterministic risk ratings, pending admin onboarding approval, questionnaire assessments with human validation, and terminal offboarding records. No active vendor testing.
+- **Continuous compliance and reporting:** manual and scheduled (`ARES_GRC_SCHEDULE_INTERVAL`, default 15m) runs, evidence expiry and drift detection, deterministic gap notifications via SSE, and 8 report types (enterprise risk, treatment, compliance gap, control assessment, policy review, vendor risk, executive summary, audit evidence) in Markdown/JSON/CSV with scope, framework versions, assessment date, evidence references, unknowns, and limitations.
+- **Unified assistant:** GRC questions are answered by existing roles using stored facts only, separating verified stored data, AI recommendations, unknowns, limitations, and next steps. No additional agent or chatbot is added, and GRC never expands agent permissions.
+- See [docs/GRC.md](docs/GRC.md), [docs/GRC_ARCHITECTURE.md](docs/GRC_ARCHITECTURE.md), [docs/GRC_API.md](docs/GRC_API.md), [docs/GRC_THREAT_MODEL.md](docs/GRC_THREAT_MODEL.md), and [docs/GRC_GAP_ANALYSIS.md](docs/GRC_GAP_ANALYSIS.md).
+
+</details>
+
+<details>
 <summary><b>📊 Reporting, verification, RSI, and release integrity</b></summary>
 
 - Reports export Markdown, JSON, and CSV with evidence/traffic/asset links.
@@ -191,18 +207,19 @@ flowchart LR
 | Path | Purpose |
 | --- | --- |
 | `cmd/ares` | Main API, engine, dashboard server, scheduler, and worker launcher |
+| `grc` | Governance, risk, and compliance domain: deterministic scoring, lifecycle gates, framework catalog/import validation, continuous compliance evaluation, and assistant grounding |
 | `cmd/ares-egress-proxy` | Outbound HTTP/HTTPS policy-enforcing egress proxy |
 | `cmd/ares-recorder` | Optional capture proxy, local CA, and extension ingest endpoint |
 | `agent` | Agent registry, prompts, task engine, tools, control gate, scope, RSI, assistant, search, and safety policy |
-| `server` | REST/SSE API, auth, beginner mode, SOC/SIEM, packet analyzer, ML, asset import, and settings |
-| `db` | PostgreSQL and in-memory store, schema, migrations, and persistence |
+| `server` | REST/SSE API, auth, beginner mode, GRC endpoints/reports, SOC/SIEM, packet analyzer, ML, asset import, and settings |
+| `db` | PostgreSQL and in-memory store, schema/migrations, GRC persistence, and other persistence |
 | `intercept` | Command/tool interception, approval control gate, and rule engine |
 | `egress` | SSRF-safe HTTP client, destination policy, redirect validation, and noise pacing |
 | `sandbox` | Worker container runner, resource limits, workspace isolation, and policy |
 | `llmpool`, `llmrec` | Provider profiles, failover, circuit breakers, and usage/error redaction |
 | `mcphttp` | MCP HTTP/SSE/stdio client integration |
 | `traffic` | Hash-chained traffic receipts, redaction, verification, and replay |
-| `report` | Proof-first report generation (Markdown/JSON/CSV) |
+| `report` | Proof-first task reports plus GRC reports (Markdown/JSON/CSV) with scope, unknowns, and limitations |
 | `netcap` | PCAP/PCAPNG capture parsing, dissecting, filtering, and live-capture controls |
 | `siem` | SIEM parsing, redaction, deterministic rules, Sigma YAML import, and correlation |
 | `ml` | Pure-Go autoencoder/MLP models, training, scoring, and snapshot rollback |
@@ -327,6 +344,7 @@ All runtime secrets and settings live in `.env` (never commit it). See [.env.exa
 | Recorder | `ARES_RECORDER_SCOPE`, `ARES_RECORDER_*` |
 | SOC/SIEM | `ARES_SIEM_RETENTION_DAYS`, `ARES_MAX_CAPTURES`, `ARES_SOC_WEBHOOK_URL`, `ARES_SOC_WEBHOOK_SECRET` |
 | Packet capture | `ARES_NETCAP_ENABLED=0` (default), `ARES_NETCAP_INTERFACES` allowlist |
+| GRC scheduler | `ARES_GRC_SCHEDULE_INTERVAL` (default `15m`, minimum `1m`; invalid values fall back to 15m) |
 
 Runtime security toggles, including **Beginner Mode**, the approval control gate, target rules, and approvals, are managed in the dashboard under **Settings**, **Scope & Approvals**, and **Security** and persisted with audit entries.
 
@@ -342,12 +360,12 @@ curl -fsS http://127.0.0.1:8790/readyz
 Run the Go checks with explicit package paths:
 
 ```bash
-gofmt -l agent cmd db egress intercept llmpool llmrec mcphttp ml netcap report sandbox server siem traffic web/embed.go
+gofmt -l agent cmd db egress grc intercept llmpool llmrec mcphttp ml netcap report sandbox server siem traffic web/embed.go
 go vet ./agent ./cmd/ares ./cmd/ares-egress-proxy ./cmd/ares-recorder \
-  ./db ./egress ./intercept ./llmpool ./llmrec ./mcphttp ./ml ./netcap \
+  ./db ./egress ./grc ./intercept ./llmpool ./llmrec ./mcphttp ./ml ./netcap \
   ./report ./sandbox ./server ./siem ./traffic ./web
 go test -count=1 ./agent ./cmd/ares ./cmd/ares-egress-proxy ./cmd/ares-recorder \
-  ./db ./egress ./intercept ./llmpool ./llmrec ./mcphttp ./ml ./netcap \
+  ./db ./egress ./grc ./intercept ./llmpool ./llmrec ./mcphttp ./ml ./netcap \
   ./report ./sandbox ./server ./siem ./traffic ./web
 ```
 
@@ -386,6 +404,7 @@ ARES X is intentionally explicit about what it does and does not provide:
 - **Live capture and ML.** Live packet capture is disabled by default and needs explicit host/container privileges and tools. ML predictions are supplemental and can be wrong; deterministic rules and human review remain authoritative.
 - **Beginner Mode is not a sandbox.** It reduces risky actions in the UI and API but is not a replacement for the hardened sandbox, scope, and approval controls.
 - **Verification tiers and RSI evidence** are reviewer-assessed metadata, not cryptographic proof. The evaluator cannot detect a contaminated held-out corpus, overfitting, or a safety command that does not actually exercise the controls.
+- **GRC is evidence-referenced, not an audit/certification substitute.** Controls, vendor questionnaires, and framework summaries rely on operator-supplied stored evidence and human review; automated evaluation never promotes missing/expired evidence to passing, AI recommendations never auto-apply, and reports/assistant answers never establish certification or legal compliance. No active vendor testing is performed.
 - **Not available yet:** voice I/O, calendar/reminders, unified vector memory/cross-task fact search, deletion endpoints for several resources (schedules, triggers, assets, findings, lessons), binary upload UI for Reverse Engineering, and inline multi-agent streaming inside a single assistant chat bubble. See [UI_PLAN.md](UI_PLAN.md).
 
 <img src="assets/divider.svg" alt="" width="100%">
@@ -401,6 +420,11 @@ ARES X is intentionally explicit about what it does and does not provide:
 | [docs/OPS.md](docs/OPS.md) | Operations, backups, secret rotation, monitoring, incident response |
 | [docs/SANDBOX.md](docs/SANDBOX.md) | Sandbox modes, worker containers, egress proxy, noise/rate limits |
 | [docs/RECORDER.md](docs/RECORDER.md) | Evidence capture proxy, local CA, browser extension, redaction and limits |
+| [docs/GRC.md](docs/GRC.md) | Security & Compliance workspace, scoring, workflows, reports, limitations |
+| [docs/GRC_ARCHITECTURE.md](docs/GRC_ARCHITECTURE.md) | GRC package/data model/evaluation/scheduler/assistant architecture |
+| [docs/GRC_API.md](docs/GRC_API.md) | GRC REST API reference, payloads, pagination, roles, errors |
+| [docs/GRC_THREAT_MODEL.md](docs/GRC_THREAT_MODEL.md) | GRC assets, trust boundaries, threats, mitigations, residual risks |
+| [docs/GRC_GAP_ANALYSIS.md](docs/GRC_GAP_ANALYSIS.md) | Phase 0 baseline classification and reuse mapping |
 | [automation/API.md](automation/API.md) | REST/SSE endpoints for n8n and external integrations |
 | [UI_PLAN.md](UI_PLAN.md) | Dashboard architecture, verification matrix, and known gaps |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, safety rules, and pull request process |

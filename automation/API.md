@@ -73,6 +73,51 @@
 | `POST` | `/api/ml/score/logs` | `write` | `{"lines":["..."]}` *(empty = recent SIEM events)* | Run Log Threat MLP scoring (`benign`, `brute_force`, `injection`, `shell_exec`, `dns_exfil`). |
 | `GET` | `/api/ml/ollama-presets` | `read` | — | List pre-installed local Ollama model presets (`qwen3.5:4b`, `qwen3:0.6b`, `ares-cyber-*`). |
 
+## Security & Compliance (GRC) Endpoints
+
+> All `/api/grc/*` routes require auth; reads use `read` (viewer/analyst/admin), mutations use `write` (analyst/admin), and framework import plus approval decisions use `admin`. Lists return `{items,total,limit,offset}` with optional `project_id` filtering (unknown project → 422); cross-project updates/links → 403. Full contracts: [`docs/GRC_API.md`](../docs/GRC_API.md).
+
+| Method | Path | Auth | Body / Query | Purpose |
+| --- | --- | --- | --- | --- |
+| `GET` | `/api/grc/overview` | `read` | `?project_id=` | Current summary, deterministic gaps, inherent/residual heatmaps, recent runs, pending approvals. |
+| `GET` | `/api/grc/frameworks` | `read` | `?q=&limit=&offset=` | List versioned framework catalog. |
+| `GET` | `/api/grc/frameworks/{id}` | `read` | — | Framework plus controls. |
+| `POST` | `/api/grc/frameworks/import` | `admin` | `{"framework":{...},"controls":[...],"license_acknowledged":true}` | Import operator-authorized controls (max 2000, unique IDs). |
+| `GET` | `/api/grc/controls` | `read` | `?framework_id=&q=&category=&limit=&offset=` | List controls. |
+| `GET` | `/api/grc/controls/{id}` | `read` | `?project_id=` | Control + assessments + evidence mappings. |
+| `GET` | `/api/grc/assessments` | `read` | `?project_id=&control_id=&status=&limit=&offset=` | List control assessments. |
+| `POST` | `/api/grc/assessments` | `write` | `{"project_id":"","control_id":"","status":"effective","owner":"","evidence_ids":[],"proposed_by":"human\|ai","proposal_rationale":""}` | Record assessment; human effective/partial/ineffective requires evidence; AI proposals stay pending/not_assessed. |
+| `POST` | `/api/grc/assessments/{id}/validate` | `write` | `{"decision":"validate\|reject","status":"...","notes":""}` | Human validation of pending AI proposal (still requires evidence for effective statuses). |
+| `GET` | `/api/grc/evidence` | `read` | `?project_id=&control_id=&assessment_id=&limit=&offset=` | List evidence mappings with expiry-derived status. |
+| `POST` | `/api/grc/evidence` | `write` | `{"project_id":"","control_id":"","evidence_id":"","evidence_digest":"","evidence_kind":"","expires_at":"..."}` | Map stored evidence/digest to control; expiry must be future. |
+| `POST` | `/api/grc/evidence/{id}/verify` | `write` | `{"status":"valid\|expired\|unverified","expires_at":"...","notes":""}` | Verify/update mapping; valid with past expiry rejected (422). |
+| `GET` | `/api/grc/risks` | `read` | `?project_id=&status=&band=&q=&limit=&offset=` | List risk register. |
+| `POST` | `/api/grc/risks` | `write` | `{"project_id":"","title":"","description":"","owner":"","likelihood":3,"business_impact":4,"appetite_threshold":6,"tolerance_threshold":12,"asset_ids":[],"finding_ids":[]}` | Create risk; deterministic 1–25 scoring; validated links. |
+| `GET`/`PUT`/`DELETE` | `/api/grc/risks/{id}` | `read` / `write` / `write` | Risk fields | Get/update/delete risk (history retained on update). |
+| `POST` | `/api/grc/risks/{id}/recommend` | `write` | `{"likelihood":4,"business_impact":4,"rationale":"..."}` | Proposal-only score recommendation (`applied:false`). |
+| `POST` | `/api/grc/risks/{id}/accept` | `write` | `{"justification":"..."}` | Request admin risk-acceptance approval. |
+| `GET`/`POST` | `/api/grc/policies` | `read` / `write` | `{"project_id":"","title":"","category":"access_control","owner":"","content":""}` | List/create draft policies (v1). |
+| `GET`/`PUT` | `/api/grc/policies/{id}` | `read` / `write` | Policy fields + optional `content`/`change_summary` | Detail (policy+versions+exceptions) / update metadata or append version. |
+| `GET`/`POST` | `/api/grc/policies/{id}/versions` | `read` / `write` | `{"title":"","content":"","change_summary":""}` | List/add policy versions. |
+| `POST` | `/api/grc/policies/{id}/transition` | `write` | `{"to":"review\|approval\|published\|periodic_review\|archived","approval_id":"","note":""}` | Strict lifecycle; publication requires approved publication approval. |
+| `GET`/`POST` | `/api/grc/policies/{id}/exceptions` | `read` / `write` | `{"reason":"","scope":"","compensating_controls":"","expires_at":"future"}` | List/request time-boxed exception (creates approval). |
+| `GET` | `/api/grc/exceptions` | `read` | `?project_id=&limit=&offset=` | All policy exceptions in scope. |
+| `GET`/`POST` | `/api/grc/treatments` | `read` / `write` | `{"risk_id":"","strategy":"mitigate\|accept\|transfer\|avoid","description":"","owner":"","due_date":"","verification_requirements":[]}` | List/create treatment plans. |
+| `GET`/`PUT` | `/api/grc/treatments/{id}` | `read` / `write` | Treatment fields | Get/update treatment; cannot directly set verified/closed. |
+| `POST` | `/api/grc/treatments/{id}/verify` | `write` | `{"verification_evidence_ids":[],"verification_notes":"","close":true,"residual_likelihood":2,"residual_impact":3}` | Evidence-backed human verification + optional closure; updates linked risk. |
+| `POST` | `/api/grc/treatments/{id}/task` | `write` | `{}` | Reuse/start ARES remediation task for a verified, permission-active project. |
+| `GET`/`POST` | `/api/grc/vendors` | `read` / `write` | `{"project_id":"","name":"","business_criticality":"high","data_access_classification":"pii","owner":""}` | List/create vendor; creation auto-creates pending `vendor_onboarding` approval. |
+| `GET`/`PUT` | `/api/grc/vendors/{id}` | `read` / `write` | Vendor fields | Vendor detail (vendor+assessments) / update inventory (recomputes inherent score). |
+| `GET`/`POST` | `/api/grc/vendors/{id}/assessments` | `read` / `write` | `{"questionnaire":[{"question":"","answer":"yes"}],"responses":{},"evidence_ids":[],"notes":""}` | List/record pending-review vendor assessment (deterministic score). |
+| `POST` | `/api/grc/vendor-assessments/{id}/validate` | `write` | `{"decision":"validate\|reject","notes":""}` | Human validate/reject; validated assessment applies rating. |
+| `POST` | `/api/grc/vendors/{id}/offboard` | `write` | `{"offboarding_record":"..."}` | Terminal offboarding with required record. |
+| `GET`/`POST` | `/api/grc/approvals` | `read` / `write` | `{"project_id":"","resource_type":"risk\|policy\|policy_exception\|vendor","resource_id":"","action":"risk_acceptance\|policy_publication\|policy_exception\|vendor_onboarding","rationale":""}` | List/request GRC approvals. |
+| `GET` | `/api/grc/approvals/{id}` | `read` | — | Get approval record. |
+| `POST` | `/api/grc/approvals/{id}/decide` | `admin` | `{"decision":"approve\|reject","note":""}` | Decide pending approval and apply side effects (audited). |
+| `GET`/`POST` | `/api/grc/runs` | `read` / `write` | `{"project_id":"","notes":""}` | List/run deterministic continuous compliance evaluation (persists gaps/downgrades). |
+| `GET` | `/api/grc/reports` | `read` | — | Report catalog/formats. |
+| `GET` | `/api/grc/reports/{type}` | `read` | `?project_id=&format=json\|md\|markdown\|csv` | Export report: `enterprise_risk`, `treatment`, `compliance_gap`, `control_assessment`, `policy_review`, `vendor_risk`, `executive_security_summary`, `audit_evidence`. |
+
 ## Core ARES Endpoints Used by Orchestration Workflows
 - **Auth:** `GET /api/auth/status`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
 - **Scope & Projects:** `GET /api/projects`, `POST /api/projects`, `POST /api/projects/{id}/verify`, `POST /api/scope/validate`, `GET /api/targets/rules`, `GET /api/approvals`, `POST /api/approvals/{id}/decide`

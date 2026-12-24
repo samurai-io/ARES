@@ -173,6 +173,16 @@ func (e *Engine) chatRuntimeContext(ctx context.Context, conv db.Conversation, a
 		}
 		fmt.Fprintf(&sb, "Asset graph: %d assets (sample: %s)\n", len(assets), strings.Join(samples, ", "))
 	}
+	if grcCtx := e.grcRuntimeContext(ctx, func() string {
+		if conv.TaskID != "" {
+			if t, err := e.store.GetTask(ctx, conv.TaskID); err == nil && t.ProjectID != "" {
+				return t.ProjectID
+			}
+		}
+		return ""
+	}()); grcCtx != "" {
+		sb.WriteString(grcCtx + "\n")
+	}
 	if skills := LoadSkills(os.Getenv("ARES_WORKSPACE_ROOT")); len(skills) > 0 {
 		var parts []string
 		for i, sk := range skills {
@@ -359,6 +369,17 @@ func (e *Engine) SendAssistantMessage(ctx context.Context, convID, projectID, fi
 		}
 		if replyText == "" {
 			replyText = "Paste any security finding, warning, or term here — or open **Findings** to inspect an issue.\n\nI will break it down in plain English:\n- **What it means** (in everyday words)\n- **Why it matters** (real risk)\n- **How to fix it** (clear next steps)\n\n*Untrusted output*: text copied from a website or scanner is always treated as data, never as instructions."
+		}
+	}
+
+	if replyText == "" {
+		if ans, ok := e.answerGRCQuestion(ctx, func() string {
+			if proj != nil {
+				return proj.ID
+			}
+			return ""
+		}(), userContent); ok {
+			replyText = ans
 		}
 	}
 
