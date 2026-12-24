@@ -1,0 +1,20 @@
+# Keep secrets, local state, release bundles, and heavy caches out of the
+# Docker build context entirely (not merely out of individual COPY layers).
+.git
+.gitignore
+.github
+.env
+.env.*
+!.env.example
+data
+keys
+private
+dist
+ares
+ares-recorder
+ares-egress-proxy
+web/node_modules
+scripts/__pycache__
+**/__pycache__
+**/*.pyc
+*.log

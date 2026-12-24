@@ -1,0 +1,90 @@
+name: Bug report
+description: Report a reproducible defect in ARES X
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Do **not** include secrets, `.env` contents, private keys, captured traffic, or real customer data. For security vulnerabilities, follow SECURITY.md instead of opening a public issue.
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety check
+      options:
+        - label: I have redacted secrets, tokens, evidence, and personal data from this report.
+          required: true
+        - label: This report does not describe testing systems without explicit authorization.
+          required: true
+        - label: This is not a security vulnerability report (those go through SECURITY.md).
+          required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the actual behavior and how it differs from expectations.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include commands, API calls, UI actions, and relevant sanitized configuration.
+      placeholder: |
+        1. Start ARES X with ...
+        2. Open ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected component
+      options:
+        - Dashboard / UI
+        - API / server
+        - Agent engine / workflows
+        - Scope / approvals / control gate
+        - Sandbox / egress proxy
+        - SOC / SIEM / packet analyzer / ML
+        - Capture recorder / browser extension
+        - Build / deployment / scripts
+        - Documentation
+        - Other / not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Release version, git commit, or image tag.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Go/Node versions, Docker/Podman version, database mode.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs or errors
+      description: Paste only redacted logs or stack traces.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find an existing report.
+          required: true
+        - label: I can reproduce this on a current supported setup.
+          required: true

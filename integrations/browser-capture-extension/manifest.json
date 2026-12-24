@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "ARES X Capture",
+  "version": "1.0.0",
+  "description": "Consent-based browser evidence capture into the ARES X recorder for explicitly authorized in-scope hosts.",
+  "permissions": ["storage", "scripting"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "ARES X Capture settings",
+    "default_popup": "options.html"
+  },
+  "options_page": "options.html"
+}

@@ -1,0 +1,3 @@
+clamp_percent t 0 16
+count_labels T 2d 14
+display_percent T 16 17

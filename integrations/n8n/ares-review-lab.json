@@ -1,0 +1,434 @@
+{
+  "name": "ARES | Defensive review lab",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "dc0cf221-1e6f-57c6-9ba6-828630ece99a",
+      "name": "Run review lab",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "ares_lab_results",
+        "columns": {
+          "column": [
+            {
+              "name": "suite",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "passed",
+              "type": "number"
+            },
+            {
+              "name": "total",
+              "type": "number"
+            },
+            {
+              "name": "summary",
+              "type": "string"
+            },
+            {
+              "name": "elapsed_ms",
+              "type": "number"
+            },
+            {
+              "name": "checked_at",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "2873ed81-90c3-5b97-817c-c9101b4011da",
+      "name": "Open lab results",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -688,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 4
+      },
+      "id": "9c783abd-e7d5-5e37-a8d0-643ec4032735",
+      "name": "Collect four results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        0,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://review-lab:8091/contract",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "bc983f5e-fb87-51ba-bec8-1a03646f9323",
+      "name": "Verify demo API contract",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -352,
+        -336
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://review-lab:8091/mcp",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "698f50c5-517f-55b9-91a1-2d2569cbf8fc",
+      "name": "Check MCP integrity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -352,
+        -112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://review-lab:8091/retrieval",
+        "options": {
+          "timeout": 220000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "7080095c-2dd2-5b4a-b955-61b17c06535b",
+      "name": "Benchmark local Qwen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -352,
+        112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://review-lab:8091/symbols",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "8f2f05a2-8780-58b6-b36d-5cca30b91a5c",
+      "name": "Summarize saved symbols",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -352,
+        336
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const expected = ['Demo API contract', 'MCP integrity', 'LLM and retrieval', 'Function inventory'];\nconst responses = $input.all().map(item => item.json);\nconst results = expected.map(suite => {\n  const record = responses.find(row => row.suite === suite);\n  if (!record || !Array.isArray(record.checks) || !record.checks.length ||\n      record.checks.some(check => typeof check.passed !== 'boolean')) {\n    return { suite, status: 'unavailable', total: 0, passed: 0, elapsed_ms: 0,\n      summary: 'Check the lab service and its dependencies', checks: [] };\n  }\n  const failed = record.checks.filter(test => !test.passed);\n  const summary = failed.length ? failed.map(test => test.name || test.path).join(' · ') :\n    record.forReview ? record.forReview + ' function flagged in analyst notes' : record.source;\n  return { ...record, total: record.checks.length, passed: record.checks.length - failed.length,\n    status: failed.length ? 'failed' : 'passed', summary };\n});\nconst totals = { passed: 0, failed: 0, unavailable: 0 };\nfor (const result of results) totals[result.status]++;\nreturn [{ json: { checked_at: new Date().toISOString(), totals, results } }];\n"
+      },
+      "id": "418be57f-2576-5931-bb49-71d796a4ffaf",
+      "name": "Score and flag follow-up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const { checked_at, results } = $input.first().json;\nreturn results.map(({ suite, status, passed, total, summary, elapsed_ms }) =>\n  ({ json: { suite, status, passed, total, summary, elapsed_ms, checked_at } }));\n"
+      },
+      "id": "53da4131-1e86-56cf-b07c-52cff3465979",
+      "name": "Prepare lab rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ares_lab_results"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "suite",
+              "condition": "eq",
+              "keyValue": "={{ $json.suite }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "41cfbf18-26b1-5a75-9dc7-54bbc3678160",
+      "name": "Update lab results",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        768,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "mode": "each",
+        "binaryPropertyName": "data",
+        "options": {
+          "format": true,
+          "fileName": "ares-lab-report.json"
+        }
+      },
+      "id": "39374fbc-0df2-519c-9b0d-f1f2c6437c91",
+      "name": "Download lab report",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        512,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "width": 552,
+        "height": 264,
+        "color": 5,
+        "content": "## ARES  /  Defensive review lab\nUse **Run review lab** to check the bundled demo app, MCP tool definitions, a local Qwen benchmark and a saved function inventory.\n\nAll cases use synthetic data. Review the four results separately from production alerts."
+      },
+      "id": "699d055c-69a4-5fc1-83b8-4590f2998367",
+      "name": "Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1072,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "width": 552,
+        "height": 260,
+        "color": 6,
+        "content": "## What the checks measure\nThe client validates a fixed demo contract and compares MCP metadata to the approved version. The model sees only verified records from a toy catalog. Symbol summaries preserve supplied analyst notes.\n\nThe lab accepts no external targets or instructions."
+      },
+      "id": "96ed332d-17e1-52bb-851c-38faa3d44dda",
+      "name": "Coverage",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1072,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "width": 600,
+        "height": 168,
+        "color": 4,
+        "content": "## Review results\nOpen **Data tables → ares_lab_results** for the latest run. Unavailable means a suite returned no usable result. See **Download lab report → Binary** for individual checks."
+      },
+      "id": "0f7c27d7-c509-5143-89db-335ee4819166",
+      "name": "Results",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -416
+      ]
+    }
+  ],
+  "connections": {
+    "Run review lab": {
+      "main": [
+        [
+          {
+            "node": "Open lab results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open lab results": {
+      "main": [
+        [
+          {
+            "node": "Verify demo API contract",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check MCP integrity",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Benchmark local Qwen",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Summarize saved symbols",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify demo API contract": {
+      "main": [
+        [
+          {
+            "node": "Collect four results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check MCP integrity": {
+      "main": [
+        [
+          {
+            "node": "Collect four results",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Benchmark local Qwen": {
+      "main": [
+        [
+          {
+            "node": "Collect four results",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Summarize saved symbols": {
+      "main": [
+        [
+          {
+            "node": "Collect four results",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Collect four results": {
+      "main": [
+        [
+          {
+            "node": "Score and flag follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score and flag follow-up": {
+      "main": [
+        [
+          {
+            "node": "Prepare lab rows",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Download lab report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare lab rows": {
+      "main": [
+        [
+          {
+            "node": "Update lab results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "timezone": "America/New_York",
+    "executionTimeout": 420
+  }
+}

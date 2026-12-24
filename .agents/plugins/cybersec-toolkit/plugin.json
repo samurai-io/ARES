@@ -1,0 +1,6 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "cybersec-toolkit",
+  "version": "1.0.0",
+  "description": "Defensive security and authorized security testing for your own projects."
+}

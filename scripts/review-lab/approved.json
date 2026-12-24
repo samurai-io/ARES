@@ -1,0 +1,12 @@
+{
+  "sdk": "1.32.0",
+  "server": { "name": "ares-review-lab", "version": "1.0.0" },
+  "tools": [
+    {
+      "name": "lab_status",
+      "description": "Return the local review lab status.",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "annotations": { "readOnlyHint": true, "openWorldHint": false, "destructiveHint": false }
+    }
+  ]
+}

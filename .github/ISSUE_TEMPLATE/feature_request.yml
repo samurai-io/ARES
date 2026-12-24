@@ -1,0 +1,67 @@
+name: Feature request
+description: Suggest a new capability or improvement for ARES X
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the problem first. Features must preserve ARES X's authorization, scope, approval, sandbox, and honest-limitations posture. Do not include secrets or sensitive data.
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety check
+      options:
+        - label: This request does not propose bypassing authorization, scope, approval, or sandbox controls.
+          required: true
+        - label: I have not included secrets, tokens, or private evidence in this request.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or limitation
+      description: What workflow is hard or missing today?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior or interface you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches or workarounds.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Area
+      options:
+        - Dashboard / UI
+        - API / server
+        - Agent engine / workflows
+        - Tools / MCP / search
+        - Scope / approvals / control gate
+        - Sandbox / egress proxy
+        - SOC / SIEM / packet analyzer / ML
+        - Capture recorder / browser extension
+        - Automation / integrations
+        - Release / tooling / docs
+        - Other / not sure
+    validations:
+      required: true
+  - type: textarea
+    id: safety-impact
+    attributes:
+      label: Safety and security impact
+      description: Explain how the change affects scope, approvals, egress, sandboxing, Beginner Mode, or residual risk.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links, mockups, or examples (no secrets or private customer data).

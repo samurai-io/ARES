@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/samurai-io/ares/security/advisories/new
+    about: Please report vulnerabilities privately using the process in SECURITY.md.
+  - name: Support and documentation
+    url: https://github.com/samurai-io/ares/blob/main/SUPPORT.md
+    about: Read support guidance and documentation links before opening an issue.

@@ -1,0 +1,20 @@
+{
+  "name": "ares-x-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && esbuild src/App.tsx --bundle --minify --outfile=dist/app.js && tailwindcss -i src/styles.css -o dist/app.css --minify"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.27.7",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
+  }
+}

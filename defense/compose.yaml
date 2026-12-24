@@ -1,0 +1,79 @@
+name: ares-defense
+services:
+  console:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    ports:
+      - "127.0.0.1:${DEFENSE_PORT:-8797}:8797"
+    networks: [frontend, default]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    depends_on:
+      workspace:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/console", "-check"]
+      interval: 30s
+      start_period: 10s
+      start_interval: 2s
+      timeout: 5s
+      retries: 3
+  workspace:
+    build: .
+    user: "${DEFENSE_UID:-1000}:${DEFENSE_GID:-1000}"
+    restart: unless-stopped
+    environment:
+      DEFENSE_COMPOSE: "1"
+      DEFENSE_MODEL: "${DEFENSE_MODEL:-ares-defense-review:v1}"
+    volumes:
+      - ${DEFENSE_PRIVATE:?run start.sh}:/private
+      - ${DEFENSE_PRIVATE:?run start.sh}/inbox:/inbox:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","python","-c","from urllib.request import urlopen; urlopen('http://127.0.0.1:8797/health',timeout=4).close()"]
+      interval: 30s
+      start_interval: 3s
+      start_period: 30s
+      timeout: 6s
+      retries: 3
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: defense
+      POSTGRES_DB: defense
+      POSTGRES_PASSWORD_FILE: /run/secrets/db.password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ${DEFENSE_PRIVATE:?run start.sh}/db.password:/run/secrets/db.password:ro
+    healthcheck:
+      test: ["CMD","pg_isready","-U","defense","-d","defense"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  model:
+    image: ollama/ollama:0.40.22
+    restart: unless-stopped
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - models:/root/.ollama
+networks:
+  frontend: {}
+  default:
+    internal: true
+volumes:
+  pgdata:
+  models:

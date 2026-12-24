@@ -1,0 +1,10 @@
+*
+!server
+!server/go.mod
+!server/*.go
+!static
+!static/index.html
+!static/app.js
+!static/app.css
+!static/example.json
+!static/third-party.txt

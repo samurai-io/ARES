@@ -1,0 +1,193 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ares}
+      POSTGRES_DB: ${POSTGRES_DB:-ares}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    volumes:
+      - ares_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ares} -d ${POSTGRES_DB:-ares}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+
+  egress-proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile.egressproxy
+    image: ares-egress-proxy:local
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      ARES_EGRESS_PROXY_LISTEN: 0.0.0.0:8080
+      ARES_EGRESS_ALLOWLIST: ${ARES_EGRESS_ALLOWLIST:-}
+    networks:
+      - worker_egress
+      - outbound
+
+  # Optional, opt-in capture proxy/CA + browser-extension ingest endpoint:
+  #   docker compose --profile recorder up -d recorder
+  # Requires explicit ARES_RECORDER_SCOPE (never "*") and ARES ingest
+  # credentials/token. Bound to loopback on the host; it is not started by
+  # default because an empty scope fails closed.
+  recorder:
+    build:
+      context: .
+      dockerfile: Dockerfile.recorder
+    image: ares-recorder:local
+    profiles: ["recorder"]
+    restart: unless-stopped
+    depends_on:
+      ares-platform:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${ARES_RECORDER_PORT:-8791}:8791"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    volumes:
+      - ares_recorder_data:/var/lib/ares/recorder
+    environment:
+      ARES_RECORDER_LISTEN: 0.0.0.0:8791
+      ARES_RECORDER_DATA: /var/lib/ares/recorder
+      ARES_RECORDER_SCOPE: ${ARES_RECORDER_SCOPE:-}
+      ARES_RECORDER_URL: ${ARES_RECORDER_URL:-http://ares-platform:8790}
+      ARES_RECORDER_USERNAME: ${ARES_RECORDER_USERNAME:-}
+      ARES_RECORDER_PASSWORD: ${ARES_RECORDER_PASSWORD:-}
+      ARES_RECORDER_TOKEN: ${ARES_RECORDER_TOKEN:-}
+      ARES_RECORDER_INGEST_TOKEN: ${ARES_RECORDER_INGEST_TOKEN:-}
+      ARES_RECORDER_TASK_ID: ${ARES_RECORDER_TASK_ID:-}
+      ARES_RECORDER_CAPTURE_BYTES: ${ARES_RECORDER_CAPTURE_BYTES:-65536}
+    networks:
+      - backend
+      - outbound
+
+  ares-platform:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ares-platform:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      egress-proxy:
+        condition: service_started
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${ARES_PORT:-8790}:8790"
+    # Root is used only so the container can open the mounted Docker socket with
+    # dropped capabilities; the API process is otherwise read-only/restricted.
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+      - /var/run/docker.sock:${ARES_DOCKER_SOCKET:-/var/run/docker.sock}
+      - ${ARES_WORKSPACE_HOST:-/var/lib/ares/workspace}:${ARES_WORKSPACE_HOST:-/var/lib/ares/workspace}
+    environment:
+      ARES_BIND_ADDR: 0.0.0.0:8790
+      DATABASE_URL: postgres://${POSTGRES_USER:-ares}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ares}?sslmode=disable
+      ARES_SECRET_KEY: ${ARES_SECRET_KEY:?Set ARES_SECRET_KEY in .env}
+      ARES_JWT_SECRET: ${ARES_JWT_SECRET:?Set ARES_JWT_SECRET in .env}
+      ARES_SETUP_TOKEN: ${ARES_SETUP_TOKEN:-}
+      ARES_SANDBOX: required
+      ARES_ALLOW_UNISOLATED_DEV: "0"
+      ARES_LAB_MODE_CONFIRM: ""
+      EGRESS_MODE: enforced
+      ARES_UNTRUSTED_BOUNDARY: "1"
+      ARES_NOISE_PROFILE: ${ARES_NOISE_PROFILE:-balanced}
+      ARES_TASK_BUDGET_TOKENS: ${ARES_TASK_BUDGET_TOKENS:-250000}
+      ARES_TASK_BUDGET_TURNS: ${ARES_TASK_BUDGET_TURNS:-40}
+      ARES_INTENT_BUDGET_TOKENS: ${ARES_INTENT_BUDGET_TOKENS:-32000}
+      ARES_INTENT_BUDGET_TURNS: ${ARES_INTENT_BUDGET_TURNS:-10}
+      ARES_DOCKER_SOCKET: ${ARES_DOCKER_SOCKET:-/var/run/docker.sock}
+      ARES_WORKER_IMAGE: ${ARES_WORKER_IMAGE:-ares-worker:local}
+      ARES_WORKSPACE_ROOT: ${ARES_WORKSPACE_HOST:-/var/lib/ares/workspace}
+      ARES_EGRESS_NETWORK: ${ARES_EGRESS_NETWORK:-ares-worker-egress}
+      ARES_EGRESS_PROXY: ${ARES_EGRESS_PROXY:-http://egress-proxy:8080}
+      ARES_EXEC_TIMEOUT_SEC: ${ARES_EXEC_TIMEOUT_SEC:-120}
+      ARES_CONTAINER_MEMORY: ${ARES_CONTAINER_MEMORY:-512m}
+      ARES_CONTAINER_CPUS: ${ARES_CONTAINER_CPUS:-1}
+      ARES_CONTAINER_PIDS_LIMIT: ${ARES_CONTAINER_PIDS_LIMIT:-256}
+      ARES_REQUIRE_SHELL_APPROVAL: ${ARES_REQUIRE_SHELL_APPROVAL:-1}
+      ARES_SHARED_BROWSER: ${ARES_SHARED_BROWSER:-0}
+      ARES_DEFAULT_LLM_PROVIDER: ${ARES_DEFAULT_LLM_PROVIDER:-ollama}
+      ARES_DEFAULT_LLM_MODEL: ${ARES_DEFAULT_LLM_MODEL:-qwen3.5:4b}
+      ARES_DEFAULT_LLM_BASE_URL: ${ARES_DEFAULT_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      ARES_DEFAULT_LLM_API_KEY: ${ARES_DEFAULT_LLM_API_KEY:-}
+      ARES_DEFAULT_LLM_AWS_REGION: ${ARES_DEFAULT_LLM_AWS_REGION:-}
+      ARES_LLM_PRIVATE_ENDPOINTS: ${ARES_LLM_PRIVATE_ENDPOINTS:-ollama:11434,host.docker.internal:11434}
+      ARES_AUTH_RATE_LIMIT_MAX: ${ARES_AUTH_RATE_LIMIT_MAX:-15}
+      ARES_AUTH_RATE_LIMIT_WINDOW: ${ARES_AUTH_RATE_LIMIT_WINDOW:-1m}
+      ARES_TRUSTED_PROXIES: ${ARES_TRUSTED_PROXIES:-}
+      ARES_GATE_MODE: ${ARES_GATE_MODE:-manual}
+      ARES_GATE_RULES: ${ARES_GATE_RULES:-[]}
+      ARES_SEARCH_PROVIDER: ${ARES_SEARCH_PROVIDER:-}
+      ARES_SEARCH_URL: ${ARES_SEARCH_URL:-}
+      ARES_SEARXNG_URL: ${ARES_SEARXNG_URL:-}
+      ARES_SEARCH_MAX_RESULTS: ${ARES_SEARCH_MAX_RESULTS:-6}
+      ARES_TAVILY_API_KEY: ${ARES_TAVILY_API_KEY:-}
+      ARES_TAVILY_URL: ${ARES_TAVILY_URL:-}
+      ARES_BRAVE_SEARCH_API_KEY: ${ARES_BRAVE_SEARCH_API_KEY:-}
+      ARES_BRAVE_URL: ${ARES_BRAVE_URL:-}
+      ARES_SIEM_RETENTION_DAYS: ${ARES_SIEM_RETENTION_DAYS:-30}
+      ARES_MAX_CAPTURES: ${ARES_MAX_CAPTURES:-50}
+      ARES_SOC_WEBHOOK_URL: ${ARES_SOC_WEBHOOK_URL:-}
+      ARES_SOC_WEBHOOK_SECRET: ${ARES_SOC_WEBHOOK_SECRET:-}
+      ARES_NETCAP_ENABLED: ${ARES_NETCAP_ENABLED:-0}
+      ARES_NETCAP_INTERFACES: ${ARES_NETCAP_INTERFACES:-}
+      ARES_UPDATE_CHECK: ${ARES_UPDATE_CHECK:-0}
+    networks:
+      - frontend
+      - backend
+      - worker_egress
+
+  # Build-only helper: `docker compose --profile worker build` produces the
+  # worker image referenced by ARES_WORKER_IMAGE. It does not run by default.
+  worker-image:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: ${ARES_WORKER_IMAGE:-ares-worker:local}
+    profiles: ["worker"]
+    command: ["true"]
+
+  ollama:
+    image: ollama/ollama:0.40.22
+    profiles: ["ollama"]
+    restart: unless-stopped
+    volumes:
+      - ares_ollama:/root/.ollama
+    networks: [backend]
+
+networks:
+  frontend: {}
+  backend:
+    internal: true
+  outbound: {}
+  # Internal: workers can reach the egress proxy only; the proxy is dual-homed
+  # onto `outbound` and enforces public-destination policy.
+  worker_egress:
+    name: ${ARES_EGRESS_NETWORK:-ares-worker-egress}
+    internal: true
+
+volumes:
+  ares_pgdata:
+  ares_ollama:
+  ares_recorder_data:

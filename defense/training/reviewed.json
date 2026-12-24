@@ -1,0 +1,80 @@
+{
+  "sources": [
+    {
+      "repo": "Canstralian/Purple-Team-Cybersecurity-Dataset",
+      "revision": "23a90d071df18203d3c45a20cee87f66fe732c04",
+      "file": "data/purple_team_dataset.csv",
+      "license": "MIT",
+      "sha256": "d38cc05bad728a4973bc407a99d34d733ffdaa9dad63d80add49b862554c3fa6",
+      "record_ids": [
+        "1",
+        "2",
+        "3",
+        "7"
+      ]
+    },
+    {
+      "repo": "AYI-NEDJIMI/cis-controls-en",
+      "revision": "fc4d98c3f82967c02c39e4b2f9733749e336041e",
+      "file": "data/controls_en.json",
+      "license": "Apache-2.0",
+      "sha256": "972b2a18abdfa09df06688b456a131ae96ba3d5e295be71560e3db277f810c81",
+      "record_ids": [
+        "CIS-01",
+        "CIS-02",
+        "CIS-08",
+        "CIS-17"
+      ]
+    }
+  ],
+  "examples": [
+    [
+      "Email Guardian",
+      "A synthetic event is labeled Phishing. What can we conclude?",
+      "The label is a lead. Verify the underlying events before confirming an incident.",
+      "1"
+    ],
+    [
+      "Defender",
+      "A synthetic event is labeled Persistence. What can we conclude?",
+      "The label is a lead. Verify the underlying events before confirming an incident.",
+      "2"
+    ],
+    [
+      "Evidence Analyst",
+      "A synthetic event is labeled Initial Access. What can we conclude?",
+      "The label is a lead. Verify the underlying events before confirming an incident.",
+      "3"
+    ],
+    [
+      "Incident Commander",
+      "A synthetic event is labeled Impact. What can we conclude?",
+      "The label is a lead. Verify the underlying events before confirming an incident.",
+      "7"
+    ],
+    [
+      "Asset Manager",
+      "A control register lists CIS-01 without a dated test.",
+      "Request the control owner's test evidence before assessing effectiveness.",
+      "CIS-01"
+    ],
+    [
+      "Patch Analyst",
+      "A control register lists CIS-02 without a dated test.",
+      "Request the control owner's test evidence before assessing effectiveness.",
+      "CIS-02"
+    ],
+    [
+      "Defender",
+      "A control register lists CIS-08 without a dated test.",
+      "Request the control owner's test evidence before assessing effectiveness.",
+      "CIS-08"
+    ],
+    [
+      "Incident Commander",
+      "A control register lists CIS-17 without a dated test.",
+      "Request the control owner's test evidence before assessing effectiveness.",
+      "CIS-17"
+    ]
+  ]
+}

@@ -1,0 +1,6 @@
+[
+  {"source":"Synthetic acceptance fixture","kind":"telemetry","asset":"demo-laptop","case":"demo-01","title":"Repeated denied sign-ins","observed":"2026-01-07T14:00:00Z","severity":"medium"},
+  {"source":"Synthetic acceptance fixture","kind":"telemetry","asset":"demo-laptop","case":"demo-01","title":"Second identity provider alert","observed":"2026-01-07T14:07:00Z","severity":"medium"},
+  {"source":"Synthetic acceptance fixture","kind":"inventory","asset":"demo-laptop","title":"Installed package inventory","product":"Example Editor","version":"1.2","owner":"Endpoint team"},
+  {"source":"Synthetic acceptance fixture","kind":"advisory","title":"Example Editor vendor notice","product":"Example Editor","affected":["1.2"],"detail":"Fictional advisory for acceptance testing."}
+]

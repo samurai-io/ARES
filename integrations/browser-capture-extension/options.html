@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ARES X Capture Settings</title>
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; padding: 14px; font: 12px/1.45 system-ui, sans-serif; color: #111827; background: #ffffff; width: 360px; }
+    h1 { margin: 0 0 4px; font-size: 14px; }
+    p { margin: 0 0 10px; color: #6b7280; }
+    label { display: block; margin: 10px 0 3px; color: #4b5563; font-weight: 500; }
+    input[type="text"], input[type="password"], textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; }
+    textarea { min-height: 66px; font-family: ui-monospace, monospace; font-size: 11px; }
+    .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    .row label { margin: 0; }
+    button { margin-top: 12px; padding: 7px 12px; border: 0; border-radius: 6px; background: #111827; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #e5e7eb; color: #111827; margin-left: 6px; }
+    #status { margin-top: 10px; color: #0369a1; white-space: pre-wrap; }
+    code { font-size: 11px; }
+  </style>
+</head>
+<body>
+  <h1>ARES X Capture</h1>
+  <p>Consent-based capture for explicitly authorized hosts. Receipts are redacted by the recorder and stored in ARES's hash-chained traffic ledger.</p>
+  <div class="row">
+    <input id="enabled" type="checkbox" />
+    <label for="enabled">Enable browser capture</label>
+  </div>
+  <label for="recorderUrl">Recorder URL</label>
+  <input id="recorderUrl" type="text" placeholder="http://127.0.0.1:8791" />
+  <label for="token">Ingest token (ARES_RECORDER_INGEST_TOKEN)</label>
+  <input id="token" type="password" autocomplete="off" placeholder="shared bearer token for POST /ingest" />
+  <label for="scope">Authorized scope (exact hosts, *.subdomains, IPs; comma/line separated)</label>
+  <textarea id="scope" placeholder="example.org&#10;*.example.org"></textarea>
+  <div class="row">
+    <input id="captureBodies" type="checkbox" />
+    <label for="captureBodies">Include request/response bodies (redacted by recorder)</label>
+  </div>
+  <button id="save">Save</button>
+  <button id="test" class="secondary">Test recorder</button>
+  <div id="status"></div>
+  <script src="options.js"></script>
+</body>
+</html>

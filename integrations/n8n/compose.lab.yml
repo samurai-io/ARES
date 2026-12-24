@@ -1,0 +1,37 @@
+# The pinned n8n runtime already includes Node and the official MCP SDK.
+services:
+  n8n:
+    networks:
+      lab_checks: {}
+
+  review-lab:
+    image: docker.n8n.io/n8nio/n8n:2.50.18@sha256:8b7d7c8410d6473c196a18ee51e76e90262b1f5f44362d08ef3980552d75d969
+    entrypoint: ["node", "/lab/server.cjs"]
+    working_dir: /lab
+    user: node
+    init: true
+    read_only: true
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 384m
+    environment:
+      NODE_PATH: /usr/local/lib/node_modules/n8n/node_modules
+    volumes:
+      - ./scripts/review-lab:/lab:ro
+    networks:
+      lab_checks: {}
+      lab_inference: {}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8091/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+networks:
+  lab_checks:
+    internal: true
+  lab_inference:
+    internal: true

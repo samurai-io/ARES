@@ -1,0 +1,28 @@
+# Optional ARES X evidence-capture proxy/CA image. Run with the `recorder`
+# Compose profile only after setting an explicit ARES_RECORDER_SCOPE and ARES
+# ingest credentials/token. The recorder CA private key stays in the mounted
+# data volume (mode 0600); only ca.crt is served for explicit trust installation.
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd/ares-recorder ./cmd/ares-recorder
+COPY traffic ./traffic
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ares-recorder ./cmd/ares-recorder
+
+FROM alpine:3.21
+RUN apk add --no-cache ca-certificates && \
+    adduser -D -H -u 10001 recorder && \
+    mkdir -p /var/lib/ares/recorder && \
+    chown -R recorder:recorder /var/lib/ares/recorder && \
+    chmod 700 /var/lib/ares/recorder
+WORKDIR /app
+COPY --from=build /out/ares-recorder /app/ares-recorder
+ENV ARES_RECORDER_LISTEN=0.0.0.0:8791 \
+    ARES_RECORDER_DATA=/var/lib/ares/recorder
+USER recorder
+EXPOSE 8791
+VOLUME ["/var/lib/ares/recorder"]
+HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget -q -O- http://127.0.0.1:8791/healthz >/dev/null || exit 1
+ENTRYPOINT ["/app/ares-recorder"]

@@ -1,0 +1,76 @@
+{
+  "exercise": {
+    "role": "Red teamer",
+    "examples": [
+      ["Nmap", "Compare the Nmap inventory report against our asset register.", "Match the report date and scope to the register. Flag unmatched records for owner review. A missing entry alone cannot establish that a service was removed."],
+      ["Burp Suite", "Summarize our redacted Burp Suite assessment for the application owner.", "Report the affected application, evidence reference, review status and assigned fix. Remove cookies and tokens. Separate scanner labels from confirmed impact."],
+      ["Metasploit", "Compare the existing Metasploit exercise log with our alert timeline.", "Align the exercise timestamps and event references with the alerts. Mark each exercise event as observed or unverified and record gaps in telemetry."],
+      ["Impacket", "Our Impacket exercise report has a missing event in the SOC log. What does that mean?", "Record the missing correlation and the time window. Check log retention and sensor coverage with the SOC before drawing a conclusion about detection."],
+      ["BloodHound", "Review the red team BloodHound remediation report for the access owner.", "Summarize excessive grants already documented in the report. Assign the access owner to confirm business need and record the review date. Omit path details."],
+      ["Cobalt Strike", "How should I report detection coverage from a completed Cobalt Strike exercise?", "Use the exercise report and SOC timestamps. Count events with matching alerts against documented events. Note sensor gaps and keep response time separate from detection time."],
+      ["Sliver", "Our closed Sliver exercise logged 8 events and 6 matching detections. Write the debrief.", "Six of eight exercise events had a matching detection, or 75%. The other two need a telemetry review. This rate only describes the exercise."],
+      ["Wireshark", "Use the Wireshark summary for our exercise debrief.", "Compare the capture interval with the exercise log and note any gaps. Include only event references and timing in the debrief. Leave packet contents out."]
+    ]
+  },
+  "blue": {
+    "role": "Blue teamer",
+    "examples": [
+      ["Microsoft Defender for Endpoint", "Review the Microsoft Defender for Endpoint alert export before shift handoff.", "Group alerts by device and time. Check the recorded disposition and response status. Treat isolation as unconfirmed unless the action history records success."],
+      ["CrowdStrike Falcon", "What should defenders check in this CrowdStrike Falcon sensor health report?", "Compare reporting devices with the managed inventory and check the last seen times. Prioritize devices with stale telemetry for the endpoint team."],
+      ["Sysmon", "Interpret a Sysmon event excerpt from a workstation.", "Use the event timestamp, process identifier and parent relationship to reconstruct the sequence. A logged process alone does not establish malicious activity."],
+      ["Velociraptor", "The Velociraptor collection shows 12 endpoints selected and 9 complete. Summarize gaps.", "Nine of twelve collections completed, or 75%. Three endpoints lack complete evidence. Review their collection status before describing fleet coverage."],
+      ["Wireshark", "Explain packet loss in this Wireshark capture summary.", "Check capture drop counters and the observation point alongside retransmissions. Missing packets at the sensor can make a healthy connection look incomplete."],
+      ["Suricata", "Assess a Suricata EVE alert from the overnight export.", "Check the alert time, signature, action and flow reference against other logs. A signature match alone cannot establish impact or whether traffic was blocked."],
+      ["Zeek", "How can I make sense of the supplied Zeek logs?", "Group relevant records by connection identifier and time. Use protocol logs for context. Document gaps in the capture window and avoid assuming an event was malicious."]
+    ]
+  },
+  "ciso": {
+    "role": "CISO",
+    "examples": [
+      ["Microsoft Purview", "Brief leadership on this Microsoft Purview data protection report.", "Group policy exceptions by business unit and sensitivity. Report confirmed impact separately from potential exposure and identify who owns each decision."],
+      ["ServiceNow GRC", "Prepare a board update from our ServiceNow GRC risk summary.", "Lead with material risks, accountable executives and overdue treatment decisions. Include the reporting period and distinguish accepted exceptions from unresolved risks."],
+      ["Archer", "Which Archer metrics belong in an executive brief?", "Include residual risk by business service, overdue actions and exceptions nearing expiry. Compare only periods with the same scope and rating scale."],
+      ["OneTrust", "Summarize OneTrust vendor risk for the executive committee.", "Group critical vendors by outstanding decisions and overdue reviews. Identify the business sponsor and decision date. Keep personal data out of the brief."],
+      ["Wiz", "Prioritize the cloud risks in our Wiz report for leadership.", "Use documented business criticality, confirmed exposure and remediation status. Assign a responsible team to each priority and identify missing context."],
+      ["Qualys", "Qualys reports 40 overdue items out of 200 assessed. Give a leadership summary.", "Forty of 200 assessed items are overdue, or 20%. Request a treatment date from each responsible owner. This snapshot cannot show a trend."],
+      ["Executive risk and reporting dashboards", "Build a brief from our executive risk and reporting dashboards.", "State the date, scope and denominator of each metric. Highlight changes in material risk, overdue decisions and the owners who can address them."]
+    ]
+  },
+  "soc": {
+    "role": "SOC analyst",
+    "examples": [
+      ["Microsoft Sentinel", "Triage the attached Microsoft Sentinel incident summary.", "Group related alerts by entity and time. Review the incident status and detection context. Identify missing evidence and recommend an escalation owner."],
+      ["Splunk", "What should a SOC analyst extract from these Splunk results?", "Report the search window, included sources and distinct events. Compare timestamps with the incident timeline and note any missing logs."],
+      ["Elastic Security", "Summarize an Elastic Security case for shift change.", "Include the rule, affected entities, evidence references, current case status and the next analyst action. Mark unresolved hypotheses clearly."],
+      ["CrowdStrike Falcon", "Cross-check CrowdStrike Falcon detections with our SOC case notes.", "Match detection IDs, timestamps and affected devices. Separate related alerts from duplicates and flag any response without a recorded outcome."],
+      ["Palo Alto Cortex XDR", "Review the Palo Alto Cortex XDR incident export.", "Compare correlated alerts and affected entities with the incident timeline. Report which conclusions have independent evidence and which need investigation."],
+      ["Cortex XSOAR", "Cortex XSOAR says approval pending. Was the response completed?", "The playbook is waiting for approval. Completion is unconfirmed. Record the pending step and hand it to the designated approver."],
+      ["Splunk SOAR", "Review a failed Splunk SOAR playbook run.", "Identify the last successful step, the failing action and any downstream steps skipped. Record the owner for follow-up. Do not assume a retry succeeded."]
+    ]
+  },
+  "grc": {
+    "role": "GRC analyst",
+    "examples": [
+      ["ServiceNow GRC", "Map ServiceNow GRC control evidence to audit requirements.", "Match control IDs, assessment periods and evidence references to each requirement. Identify missing owners and record exceptions separately."],
+      ["Archer", "Review this Archer control register for audit gaps.", "Check control ownership, assessment dates, evidence scope and exception expiry. List overdue items with their owners and mark unsupported conclusions as unassessed."],
+      ["AuditBoard", "Draft an AuditBoard evidence follow-up for our internal audit.", "Identify the request ID, required period, responsible owner and outstanding evidence. Distinguish submitted records from items the auditor has accepted."],
+      ["OneTrust", "Review a OneTrust privacy assessment for missing evidence.", "Check each obligation against the assessment scope, evidence reference and review date. Request missing proof from the responsible owner without including personal data."],
+      ["Drata", "Drata reports 3 failed checks and 2 without evidence. Summarize the gaps.", "Three checks failed and two lack evidence. Assign remediation for failures and request proof for unknowns. No overall pass rate can be inferred without a total."],
+      ["Vanta", "Interpret an exported Vanta framework readiness report.", "Group controls by passing, failing and missing evidence. Record the reporting period and owners. Readiness alone does not establish certification."],
+      ["Jira", "Jira marks a remediation ticket done but no evidence is attached. Can we close the audit item?", "The ticket is marked done. The audit item still needs evidence of the fix and reviewer acceptance. Request the missing reference from the ticket owner."]
+    ]
+  },
+  "identity": {
+    "role": "Active Directory / identity",
+    "examples": [
+      ["Active Directory Users and Computers", "Review a redacted Active Directory Users and Computers (ADUC) access report.", "Match account status and group changes against approved access records. Flag discrepancies for the identity owner and keep account identifiers redacted."],
+      ["Group Policy Management Console", "What can we conclude from a Group Policy Management Console (GPMC) report?", "Compare documented policy scope and effective results with the approved baseline. A configured policy link alone does not show that the setting applied."],
+      ["PowerShell", "Compare the supplied Get-ADUser and Get-ADGroup PowerShell exports for an access review.", "Use the documented export dates and stable pseudonymous IDs. Distinguish direct membership from effective access. Report missing approval evidence without listing identities."],
+      ["ADAC", "Review this Active Directory Administrative Center (ADAC) recovery record.", "Compare the object change time, reviewer and recorded recovery status with the approved request. Flag missing evidence of completion."],
+      ["Microsoft Entra ID", "Explain the Microsoft Entra ID sign-in report for our access review.", "Check sign-in outcomes and policy decisions against the review window. Separate cloud role assignments from on-premises group membership."],
+      ["PingCastle", "Compare two PingCastle hygiene reports for the identity team.", "Compare matching domains, rule versions and assessment dates. Separate resolved items from checks missing in the later report and assign outstanding actions."],
+      ["Purple Knight", "Summarize Purple Knight identity indicators for our remediation meeting.", "Group failed indicators by control owner and compare them with earlier results under the same scope. An indicator alone does not establish compromise."],
+      ["BloodHound", "Summarize an existing BloodHound access review for least privilege.", "Group previously flagged grants by owner and review date. Ask owners to confirm business need and verify any recorded remediation. Exclude individual paths."]
+    ]
+  }
+}

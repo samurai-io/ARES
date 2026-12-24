@@ -1,0 +1,92 @@
+# --- Secrets and credentials -------------------------------------------------
+.env
+.env.*
+!.env.example
+*.token
+*.key
+*.pem
+*.p12
+db.password
+.netrc
+.ssh/
+
+# --- Local runtime data, secrets, and generated state ------------------------
+/data/
+/keys/
+/private/
+.ares-ml/
+*.log
+/tmp/
+
+# --- Build outputs -----------------------------------------------------------
+/ares
+/ares-recorder
+/ares-egress-proxy
+/bin/
+/dist/
+node_modules/
+web/node_modules/
+
+# web/dist is intentionally tracked: web/embed.go embeds the built dashboard.
+
+# --- Go ----------------------------------------------------------------------
+*.test
+*.out
+coverage.out
+
+# --- Python ------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Test/coverage artifacts --------------------------------------------------
+coverage/
+playwright-report/
+test-results/
+
+# --- Editors and OS ----------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+cat >> .gitignore <<'EOF'
+
+# Secrets
+.env
+.env.*
+!.env.example
+config.json
+nvd-api-key
+keys/
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+
+# AI models
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+
+# Build files
+dist/
+build/
+.cache/
+
+# Runtime data
+*.db
+*.sqlite3
+*.log
+data/
+evidence/runtime/
+EOF

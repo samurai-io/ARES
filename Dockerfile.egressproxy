@@ -1,0 +1,14 @@
+# Outbound HTTP/HTTPS egress proxy for hardened worker containers.
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+COPY cmd/ares-egress-proxy ./cmd/ares-egress-proxy
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ares-egress-proxy ./cmd/ares-egress-proxy
+
+FROM alpine:3.21
+RUN apk add --no-cache ca-certificates && adduser -D -H -u 10003 proxy
+USER proxy
+COPY --from=build /out/ares-egress-proxy /app/ares-egress-proxy
+ENV ARES_EGRESS_PROXY_LISTEN=0.0.0.0:8080
+EXPOSE 8080
+ENTRYPOINT ["/app/ares-egress-proxy"]

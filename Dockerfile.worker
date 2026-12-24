@@ -1,0 +1,25 @@
+# Disposable per-task worker image launched by ARES when ARES_SANDBOX=required.
+# The platform invokes `docker run ... ares-worker:local <command>` with
+# --network <egress network>, --cap-drop ALL, --security-opt no-new-privileges,
+# read-only rootfs where supported, pids/memory/cpu limits and a workspace bind.
+#
+# Additional security tools can be baked in here or layered with a custom image.
+# Keep the image minimal and never include ARES secrets or host credentials.
+FROM debian:bookworm-slim
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl git jq dnsutils openssl \
+      python3 python3-pip python3-venv \
+      nodejs npm \
+      nmap \
+      chromium \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10002 --shell /bin/sh worker
+# Optional extra tooling (uncomment/extend as needed for your lab image):
+#   pip install --break-system-packages playwright
+#   install nuclei/httpx/subfinder/katana/ffuf/sqlmap/dalfox/ghidra binaries
+WORKDIR /workspace
+USER worker
+CMD ["sleep", "infinity"]
