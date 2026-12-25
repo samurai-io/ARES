@@ -56,7 +56,20 @@ scheduler, audit log, reporting, and unified assistant.
   AI recommendations, and unknowns and never mutate state.
 - **Explicit human approvals.** Risk acceptance, policy publication, policy
   exceptions, and vendor onboarding require admin decisions. Only pending
-  approvals can be decided; decisions and audit entries are preserved.
+  approvals can be decided; decisions and audit entries are preserved. No
+  four-eyes requester/approver split is enforced, so single-admin deployments
+  remain viable; where separation of duties is required, use distinct admin
+  accounts or external review.
+- **Validation boundaries.** Residual likelihood/impact and expected residual
+  scores must stay within 1–25 (or 1–5 where applicable); treatment verification
+  validates score ranges and stored evidence before persisting; vendors cannot
+  have their status changed directly through inventory edits; approval of
+  onboarding for an offboarded vendor returns `409`. Editing vendor inventory
+  fields recomputes the inherent score/rating; re-validate assessments after
+  material changes.
+- **Human vs AI assessment states.** An explicit human `not_applicable`
+  determination is preserved without evidence; a pending AI `not_applicable`
+  proposal stays `not_assessed` until human validation.
 - **No certification/legal claims.** Automated checks, framework starter
   summaries, and reports never establish certification or legal compliance.
   Consult official framework publishers and qualified reviewers/auditors.
@@ -109,7 +122,8 @@ scheduler, audit log, reporting, and unified assistant.
 
 Every report includes scope, framework versions, assessment date, evidence
 references, unknowns, gaps, and limitations. CSV includes a summary row even for
-empty scopes.
+empty scopes and neutralizes spreadsheet-formula-leading cells with a leading
+single quote (text-safe for spreadsheets).
 
 ## Assistant usage
 
@@ -139,17 +153,33 @@ go test -count=1 ./grc ./db ./report ./server ./agent
 cd web && npx tsc --noEmit && npm run build
 ```
 
+PostgreSQL store verification (disposable PostgreSQL 16 database):
+
+```bash
+ARES_TEST_DATABASE_URL='postgres://ares:...@127.0.0.1:5432/ares?sslmode=disable' \
+  go test -count=1 -v ./db -run 'TestPostgres(GRC)?Store'
+```
+
 Relevant tests:
 
 - `grc/grc_test.go` — scoring/thresholds, vendor scoring, framework catalog and
   import validation, lifecycle/treatment closure gates, deterministic evaluation
-  (missing/expired evidence, AI proposals, drift, gaps).
+  (missing/expired evidence, human vs pending AI `not_applicable`, drift, gaps).
 - `server/grc_test.go` — framework seeding/import/roles, risk scoring/approval/
   heatmap/isolation, continuous compliance/evidence/reports, policy lifecycle/
-  exceptions, treatments/vendors/offboarding, assistant grounding, vendor
-  rejection/evidence verification/pagination.
+  exceptions, treatments/vendors/offboarding/status-conflict, assistant
+  grounding, vendor rejection/evidence verification/treatment validation/
+  pagination.
 - `report/grc_test.go` — report metadata, scope/unknowns/limitations, Markdown/
-  JSON/CSV rendering and escaping.
+  JSON/CSV rendering and CSV formula-cell neutralization.
+- `db/grc_postgres_integration_test.go` — CRUD coverage for all GRC PostgreSQL
+  store methods (skipped unless `ARES_TEST_DATABASE_URL` is set).
+
+Verified in the audit workspace: GRC/server/report/agent unit tests, full Go
+test/race/vet matrix, both PostgreSQL integration tests against a disposable
+PostgreSQL 16.16 container, and frontend type-check/build all passed. See
+`docs/GRC_VALIDATION.md` and `docs/FULL_PROJECT_AUDIT.md` for exact scope and
+results.
 
 ## Known limitations
 
@@ -164,3 +194,8 @@ Relevant tests:
   legal compliance; human/auditor review is required.
 - Default organization ID is `default`; multi-tenant separation relies on
   deployment/database separation and existing project scope checks.
+- Admin self-approval (no four-eyes split) is accepted to keep single-admin
+  deployments usable; decisions are immutable in approval history/audit logs.
+- GRC PostgreSQL store coverage is exercised by the integration test when a
+  database URL is supplied; full browser E2E of the GRC workspace has not been
+  run.

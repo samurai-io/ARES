@@ -1711,8 +1711,9 @@ func (s *Server) handleGRCCreateTreatment(w http.ResponseWriter, r *http.Request
 		s.failGRC(w, grc.ErrValidation("description and owner are required"))
 		return
 	}
-	if t.DueDate != nil && !t.DueDate.After(time.Now().UTC().Add(-24*time.Hour)) {
-		// Historical due dates are allowed for tracking; only reject absurd values.
+	if t.ExpectedResidualScore != 0 && (t.ExpectedResidualScore < 1 || t.ExpectedResidualScore > 25) {
+		s.failGRC(w, grc.ErrValidation("expected_residual_score must be between 1 and 25"))
+		return
 	}
 	t.ID = ""
 	t.OrganizationID = grc.DefaultOrganization
@@ -1866,6 +1867,27 @@ func (s *Server) handleGRCVerifyTreatment(w http.ResponseWriter, r *http.Request
 		s.failGRC(w, db.ErrConflict)
 		return
 	}
+	rk, err := s.store.GetRisk(r.Context(), t.RiskID)
+	if err != nil {
+		s.failGRC(w, err)
+		return
+	}
+	residualChanged := false
+	if body.ResidualLikelihood != 0 || body.ResidualImpact != 0 {
+		if body.ResidualLikelihood != 0 {
+			rk.ResidualLikelihood = body.ResidualLikelihood
+		}
+		if body.ResidualImpact != 0 {
+			rk.ResidualImpact = body.ResidualImpact
+		}
+		score, cerr := grc.ComputeScore(rk.ResidualLikelihood, rk.ResidualImpact, rk.ScoringConfig)
+		if cerr != nil {
+			s.failGRC(w, grc.ErrValidation("residual_likelihood and residual_impact must be between 1 and 5"))
+			return
+		}
+		rk.ResidualScore = score
+		residualChanged = true
+	}
 	now := time.Now().UTC()
 	t.VerificationEvidenceIDs = evidenceIDs
 	if strings.TrimSpace(body.Notes) != "" {
@@ -1892,36 +1914,22 @@ func (s *Server) handleGRCVerifyTreatment(w http.ResponseWriter, r *http.Request
 		s.failGRC(w, err)
 		return
 	}
-	if rk, rerr := s.store.GetRisk(r.Context(), t.RiskID); rerr == nil {
-		changed := false
-		if body.ResidualLikelihood != 0 || body.ResidualImpact != 0 {
-			if body.ResidualLikelihood != 0 {
-				rk.ResidualLikelihood = body.ResidualLikelihood
-			}
-			if body.ResidualImpact != 0 {
-				rk.ResidualImpact = body.ResidualImpact
-			}
-			score, cerr := grc.ComputeScore(rk.ResidualLikelihood, rk.ResidualImpact, rk.ScoringConfig)
-			if cerr == nil {
-				rk.ResidualScore = score
-			}
-			changed = true
-		}
+	if residualChanged || body.Close {
 		if body.Close {
 			if rk.ResidualScore <= rk.AppetiteThreshold {
 				rk.Status = grc.RiskStatusClosed
 			} else {
 				rk.Status = grc.RiskStatusMonitored
 			}
-			changed = true
 		}
-		if changed {
-			rk.History = append(rk.History, grc.RiskHistoryEntry{
-				At: now, Actor: t.VerifiedBy, Action: "treatment_verified",
-				Detail:        fmt.Sprintf("Human verification for treatment %s; residual score %d", t.ID, rk.ResidualScore),
-				ResidualScore: rk.ResidualScore, Status: rk.Status,
-			})
-			_ = s.store.UpdateRisk(r.Context(), rk)
+		rk.History = append(rk.History, grc.RiskHistoryEntry{
+			At: now, Actor: t.VerifiedBy, Action: "treatment_verified",
+			Detail:        fmt.Sprintf("Human verification for treatment %s; residual score %d", t.ID, rk.ResidualScore),
+			ResidualScore: rk.ResidualScore, Status: rk.Status,
+		})
+		if err := s.store.UpdateRisk(r.Context(), rk); err != nil {
+			s.failGRC(w, err)
+			return
 		}
 	}
 	s.grcAudit(r, r.Context(), "grc_treatment_verify", t.ID, "verify treatment with evidence", t.Status, "ok")
@@ -2186,13 +2194,9 @@ func (s *Server) handleGRCUpdateVendor(w http.ResponseWriter, r *http.Request) {
 	if in.NextReviewAt != nil {
 		existing.NextReviewAt = in.NextReviewAt
 	}
-	if in.Status != "" && strings.ToLower(in.Status) != strings.ToLower(existing.Status) {
-		if existing.Status == "approved" && strings.ToLower(in.Status) == "offboarded" {
-			// Offboarding has a dedicated endpoint with an offboarding record.
-		} else {
-			s.failGRC(w, grc.ErrValidation("use the approvals workflow for onboarding and the offboarding endpoint to retire a vendor"))
-			return
-		}
+	if in.Status != "" && !strings.EqualFold(in.Status, existing.Status) {
+		s.failGRC(w, grc.ErrValidation("use the approvals workflow for onboarding and the offboarding endpoint to retire a vendor"))
+		return
 	}
 	existing.RiskScore, existing.RiskRating = grc.ComputeVendorRisk(existing.BusinessCriticality, existing.DataAccessClassification)
 	if err := s.store.UpdateVendor(r.Context(), existing); err != nil {
@@ -2551,6 +2555,12 @@ func (s *Server) handleGRCDecideApproval(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		s.failGRC(w, grc.ErrValidation(err.Error()))
 		return
+	}
+	if a.Action == grc.ActionVendorOnboarding {
+		if v, verr := s.store.GetVendor(r.Context(), a.ResourceID); verr == nil && v.Status == "offboarded" {
+			s.failGRC(w, db.ErrConflict)
+			return
+		}
 	}
 	now := time.Now().UTC()
 	actor := s.grcActor(r)

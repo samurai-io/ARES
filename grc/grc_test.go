@@ -232,6 +232,30 @@ func TestEvaluateContinuousComplianceNeverPassesUnknown(t *testing.T) {
 		t.Fatalf("expired evidence status = %s", expired.Assessments[0].Status)
 	}
 
+	// A human not_applicable determination is preserved without requiring
+	// evidence, but an unvalidated AI proposal is still not treated as assessed.
+	na := Evaluate(EvaluationInput{
+		Now: now, ProjectID: "p1", Controls: controls[:1],
+		Assessments: []ControlAssessment{
+			{ID: "a-na", ProjectID: "p1", ControlID: "c1", Status: ControlNotApplicable},
+			{ID: "a-ai-na", ProjectID: "p1", ControlID: "c1", Status: ControlNotApplicable, ProposedBy: "ai", ValidationStatus: "pending"},
+		},
+	})
+	if na.Assessments[0].Status != ControlNotApplicable {
+		t.Fatalf("not_applicable should be preserved, got %s", na.Assessments[0].Status)
+	}
+	if na.Summary.NotApplicable != 1 {
+		t.Fatalf("not_applicable summary = %+v", na.Summary)
+	}
+	if na.Assessments[1].Status != ControlNotAssessed {
+		t.Fatalf("pending AI not_applicable proposal should stay not_assessed, got %s", na.Assessments[1].Status)
+	}
+	for _, g := range na.Gaps {
+		if g.ResourceID == "a-na" {
+			t.Fatalf("not_applicable assessment must not produce a gap, got %+v", g)
+		}
+	}
+
 	// Linked verified high finding causes drift and gap.
 	drift := Evaluate(EvaluationInput{
 		Now: now, ProjectID: "p1", Controls: controls[:1],

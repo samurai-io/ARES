@@ -121,6 +121,9 @@ func (m *MemoryStore) ListControls(_ context.Context, frameworkID string) ([]grc
 		if out[i].FrameworkName != out[j].FrameworkName {
 			return out[i].FrameworkName < out[j].FrameworkName
 		}
+		if out[i].FrameworkVersion != out[j].FrameworkVersion {
+			return out[i].FrameworkVersion < out[j].FrameworkVersion
+		}
 		return out[i].ControlID < out[j].ControlID
 	})
 	return out, nil
@@ -751,6 +754,9 @@ func (m *MemoryStore) CreateAssessmentRun(_ context.Context, r grc.AssessmentRun
 	r.OrganizationID = grcOrg(r.OrganizationID)
 	if r.Status == "" {
 		r.Status = "completed"
+	}
+	if r.Trigger == "" {
+		r.Trigger = "manual"
 	}
 	if r.Gaps == nil {
 		r.Gaps = []grc.Gap{}

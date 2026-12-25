@@ -473,6 +473,9 @@ func TestGRCTreatmentsVendorsAndIsolation(t *testing.T) {
 	if tr.Status != grc.TreatmentPlanned || tr.ProjectID != projA.ID {
 		t.Fatalf("unexpected treatment: %+v", tr)
 	}
+	if rec := doJSON(h, http.MethodPost, "/api/grc/treatments", analystTok, `{"risk_id":"`+risk.ID+`","strategy":"mitigate","description":"Out of range score","owner":"platform","expected_residual_score":26}`); rec.Result().StatusCode != http.StatusUnprocessableEntity {
+		t.Fatalf("expected_residual_score above 25 should 422, got %d", rec.Result().StatusCode)
+	}
 	// Cross-project update rejected.
 	if rec := doJSON(h, http.MethodPut, "/api/grc/treatments/"+tr.ID, analystTok, `{"project_id":"`+projB.ID+`","strategy":"avoid"}`); rec.Result().StatusCode != http.StatusForbidden {
 		t.Fatalf("cross-project treatment update should 403, got %d", rec.Result().StatusCode)
@@ -485,6 +488,12 @@ func TestGRCTreatmentsVendorsAndIsolation(t *testing.T) {
 	}
 	if rec := doJSON(h, http.MethodPost, "/api/grc/treatments/"+tr.ID+"/verify", analystTok, `{"verification_evidence_ids":["bogus"],"close":true}`); rec.Result().StatusCode != http.StatusUnprocessableEntity {
 		t.Fatalf("verify with unknown evidence should 422, got %d", rec.Result().StatusCode)
+	}
+	if rec := doJSON(h, http.MethodPost, "/api/grc/treatments/"+tr.ID+"/verify", analystTok, `{"verification_evidence_ids":["`+ev.ID+`"],"residual_likelihood":9}`); rec.Result().StatusCode != http.StatusUnprocessableEntity {
+		t.Fatalf("verify with out-of-range residual score should 422, got %d", rec.Result().StatusCode)
+	}
+	if unchanged, _ := srv.store.GetTreatment(ctx, tr.ID); unchanged.Status != grc.TreatmentPlanned || unchanged.VerifiedBy != "" {
+		t.Fatalf("rejected residual score must not verify treatment: %+v", unchanged)
 	}
 	rec = doJSON(h, http.MethodPost, "/api/grc/treatments/"+tr.ID+"/verify", analystTok, `{"verification_evidence_ids":["`+ev.ID+`"],"verification_notes":"retest passed","close":true,"residual_likelihood":2,"residual_impact":4}`)
 	expectCode(t, rec, http.StatusOK, "verify and close treatment")
@@ -544,6 +553,14 @@ func TestGRCTreatmentsVendorsAndIsolation(t *testing.T) {
 	if v.Status != "approved" || v.OnboardingStatus != "approved" || v.ApprovedBy != "admin" {
 		t.Fatalf("vendor not approved: %+v", v)
 	}
+	// Inventory update cannot bypass the dedicated offboarding endpoint.
+	rec = doJSON(h, http.MethodPut, "/api/grc/vendors/"+v.ID, analystTok, `{"status":"offboarded"}`)
+	if rec.Result().StatusCode != http.StatusUnprocessableEntity {
+		t.Fatalf("direct vendor status update should 422, got %d %s", rec.Result().StatusCode, rec.Body.String())
+	}
+	if after, _ := srv.store.GetVendor(ctx, v.ID); after.Status != "approved" {
+		t.Fatalf("vendor status changed through update: %+v", after)
+	}
 	rec = doJSON(h, http.MethodPost, "/api/grc/vendors/"+v.ID+"/offboard", analystTok, `{"offboarding_record":"Contract ended; access revoked 2026-01-01"}`)
 	expectCode(t, rec, http.StatusOK, "offboard vendor")
 	rec = doJSON(h, http.MethodGet, "/api/grc/vendors/"+v.ID, analystTok, "")
@@ -553,6 +570,23 @@ func TestGRCTreatmentsVendorsAndIsolation(t *testing.T) {
 	// Vendor assessment with unknown evidence fails.
 	if rec := doJSON(h, http.MethodPost, "/api/grc/vendors/"+v.ID+"/assessments", analystTok, `{"responses":{"q1":"yes"},"evidence_ids":["missing-ev"]}`); rec.Result().StatusCode != http.StatusUnprocessableEntity {
 		t.Fatalf("unknown vendor evidence should 422, got %d", rec.Result().StatusCode)
+	}
+	// Offboarding is terminal: a still-pending onboarding approval cannot later approve the vendor.
+	rec = doJSON(h, http.MethodPost, "/api/grc/vendors", analystTok, `{"project_id":"`+projA.ID+`","name":"Offboard Pending Vendor","owner":"procurement"}`)
+	expectCode(t, rec, http.StatusCreated, "create second vendor")
+	var v2Resp struct {
+		Vendor   grc.Vendor      `json:"vendor"`
+		Approval grc.GRCApproval `json:"approval"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &v2Resp)
+	if rec := doJSON(h, http.MethodPost, "/api/grc/vendors/"+v2Resp.Vendor.ID+"/offboard", analystTok, `{"offboarding_record":"Retired before onboarding approval"}`); rec.Result().StatusCode != http.StatusOK {
+		t.Fatalf("offboard pending vendor failed: %d %s", rec.Result().StatusCode, rec.Body.String())
+	}
+	if rec := doJSON(h, http.MethodPost, "/api/grc/approvals/"+v2Resp.Approval.ID+"/decide", adminTok, `{"decision":"approve"}`); rec.Result().StatusCode != http.StatusConflict {
+		t.Fatalf("deciding onboarding approval for offboarded vendor should 409, got %d", rec.Result().StatusCode)
+	}
+	if after, _ := srv.store.GetVendor(ctx, v2Resp.Vendor.ID); after.Status != "offboarded" || after.OnboardingStatus != "offboarded" {
+		t.Fatalf("offboarded vendor was mutated by approval decision: %+v", after)
 	}
 	// Treatment on unverified project cannot start ARES remediation task.
 	unverified, err := srv.store.CreateProject(ctx, db.Project{Name: "Unverified", Kind: "website", Target: "unverified.example.org", VerificationStatus: "pending"})

@@ -123,32 +123,31 @@ func Evaluate(in EvaluationInput) EvaluationResult {
 		if status == "" {
 			status = ControlNotAssessed
 		}
-		if status == ControlNotApplicable && len(a.EvidenceIDs) > 0 {
-			// Preserve human not_applicable decisions.
-		} else {
+		if a.ValidationStatus == "pending" && strings.EqualFold(a.ProposedBy, "ai") {
 			// AI proposals remain unvalidated until an authorized human accepts.
-			if a.ValidationStatus == "pending" && strings.EqualFold(a.ProposedBy, "ai") {
+			status = ControlNotAssessed
+			a.Notes = appendNote(a.Notes, "AI proposal is pending human validation; not treated as assessed")
+		} else if status == ControlNotApplicable {
+			// Preserve human not_applicable decisions; applicability is a human
+			// determination and does not require control evidence.
+		} else if evidenceRefs == 0 {
+			if expiredLinks > 0 {
+				status = ControlEvidenceExpired
+				a.Notes = appendNote(a.Notes, "All linked evidence is expired")
+			} else {
 				status = ControlNotAssessed
-				a.Notes = appendNote(a.Notes, "AI proposal is pending human validation; not treated as assessed")
-			} else if evidenceRefs == 0 {
-				if expiredLinks > 0 {
-					status = ControlEvidenceExpired
-					a.Notes = appendNote(a.Notes, "All linked evidence is expired")
-				} else {
-					status = ControlNotAssessed
-					a.Notes = appendNote(a.Notes, "No current evidence linked; treated as unknown/not assessed")
-				}
-			} else if status == ControlEffective || status == ControlPartial || status == ControlIneffective {
-				// Human-recorded assessment status is kept, subject to expiry and drift checks.
-				if expiredLinks > 0 && validLinks == 0 {
-					status = ControlEvidenceExpired
-					a.Notes = appendNote(a.Notes, "Linked evidence mapping expired; control downgraded to evidence_expired")
-				}
-			} else if status == ControlEvidenceExpired {
-				// stays evidence_expired until fresh evidence arrives
-			} else if status == "" {
-				status = ControlNotAssessed
+				a.Notes = appendNote(a.Notes, "No current evidence linked; treated as unknown/not assessed")
 			}
+		} else if status == ControlEffective || status == ControlPartial || status == ControlIneffective {
+			// Human-recorded assessment status is kept, subject to expiry and drift checks.
+			if expiredLinks > 0 && validLinks == 0 {
+				status = ControlEvidenceExpired
+				a.Notes = appendNote(a.Notes, "Linked evidence mapping expired; control downgraded to evidence_expired")
+			}
+		} else if status == ControlEvidenceExpired {
+			// stays evidence_expired until fresh evidence arrives
+		} else if status == "" {
+			status = ControlNotAssessed
 		}
 		a.Status = status
 

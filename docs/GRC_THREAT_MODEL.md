@@ -84,13 +84,33 @@ scanner, or network access.
   they remain subject to human review and never auto-apply.
 - Single-organization default (`default`) is used; multi-tenant organization
   isolation relies on deployment/database separation and project scope checks.
+- **No four-eyes approval enforcement.** Approval decisions require the `admin`
+  role, but the same admin account may request and decide its own approval, and
+  single-admin deployments are supported. Separation of duties therefore relies
+  on operator process/account controls; use distinct admin accounts or external
+  review where four-eyes governance is required. Decisions remain immutable in
+  approval history and `audit_log`.
+- **Vendor score interaction is explicit.** Editing a vendor's inventory fields
+  recomputes its inherent risk score/rating; a previously validated
+  assessment-adjusted score is not silently treated as re-validated and should
+  be reassessed after material inventory changes.
+- **CSV exports neutralize spreadsheet-formula prefixes.** Formula-leading cells
+  (`=`, `+`, `-`, `@` and leading tab/CR) are prefixed with a single quote in
+  exported CSV so spreadsheet tools treat them as text. Consumers parsing CSV
+  programmatically must account for that text prefix; JSON/Markdown exports are
+  unaffected.
 
 ## 5. Verification coverage
 
-Tests in `grc/grc_test.go`, `server/grc_test.go`, `report/grc_test.go`, and the
-assistant integration test cover: score/threshold validation, framework import
-limits/licensing, lifecycle transitions, treatment closure gates, deterministic
-evaluation never promoting unknown/expired evidence, role-based API denials,
-project isolation and pagination, vendor onboarding approval/rejection and
-offboarding, evidence verification expiry rules, report metadata/unknowns/limits
-and Markdown/JSON/CSV rendering, and stored-data assistant responses.
+Tests in `grc/grc_test.go`, `server/grc_test.go`, `report/grc_test.go`,
+`db/grc_postgres_integration_test.go`, and the assistant integration test cover:
+score/threshold validation, residual score range and treatment verification
+validation, framework import limits/licensing, lifecycle transitions, treatment
+closure gates, deterministic evaluation never promoting unknown/expired evidence
+(while preserving explicit human `not_applicable` and downgrading pending AI
+`not_applicable` proposals), role-based API denials, project isolation and
+pagination, vendor onboarding approval/rejection/status-conflict and offboarding,
+evidence verification expiry rules, report metadata/unknowns/limits and
+Markdown/JSON/CSV rendering including formula-cell neutralization, stored-data
+assistant responses, and PostgreSQL CRUD for all GRC store methods (run with a
+disposable PostgreSQL 16 database via `ARES_TEST_DATABASE_URL`).

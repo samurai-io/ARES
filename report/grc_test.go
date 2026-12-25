@@ -72,6 +72,41 @@ func TestGRCReportBuilderScopeMetadataAndUnknowns(t *testing.T) {
 	}
 }
 
+func TestRenderGRCCSVEscapesFormulaCells(t *testing.T) {
+	now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
+	rep := BuildGRCReport("enterprise_risk", "", "default", now, GRCReportData{
+		Controls: []grc.Control{{ID: "c1", ControlID: "C-1", Title: "=1+1", DefaultOwner: " +cmd", Requirement: "R"}},
+		Risks:    []grc.Risk{{ID: "r1", Title: "@SUM(A1)", Owner: "-2+3", Status: grc.RiskStatusOpen, FindingIDs: []string{"\t=evil"}}},
+	})
+	csvBytes, err := RenderGRCCSV(rep)
+	if err != nil {
+		t.Fatalf("csv render: %v", err)
+	}
+	rows, err := csv.NewReader(bytes.NewReader(csvBytes)).ReadAll()
+	if err != nil {
+		t.Fatalf("csv parse: %v", err)
+	}
+	joined := ""
+	for _, row := range rows[1:] {
+		for _, cell := range row {
+			joined += cell + "\n"
+			if cell == "" {
+				continue
+			}
+			trimmed := strings.TrimLeft(cell, " \t\r\n")
+			if cell[0] == '=' || cell[0] == '+' || cell[0] == '-' || cell[0] == '@' || cell[0] == '\t' || cell[0] == '\r' || cell[0] == '\n' ||
+				(trimmed != "" && strings.ContainsRune("+-@=", rune(trimmed[0]))) {
+				t.Fatalf("CSV cell is formula-injectable: %q", cell)
+			}
+		}
+	}
+	for _, want := range []string{"'=1+1", "' +cmd", "'@SUM(A1)", "'-2+3", "'\t=evil"} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("CSV missing neutralized cell %q in:\n%s", want, joined)
+		}
+	}
+}
+
 func TestGRCReportSectionsAndEmptyScopeUnknowns(t *testing.T) {
 	now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 	empty := BuildGRCReport("compliance_gap", "", "default", now, GRCReportData{})

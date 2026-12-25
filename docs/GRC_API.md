@@ -46,7 +46,7 @@ SOC 2, PCI DSS v4.0.1, GDPR, India DPDP Act 2023, OWASP ASVS 5.0.
 | --- | --- | --- | --- | --- |
 | `GET` | `/api/grc/assessments` | `read` | `?project_id=&control_id=&status=&limit=&offset=` | List assessments. |
 | `POST` | `/api/grc/assessments` | `write` | `{"project_id":"...","control_id":"...","status":"effective|partially_effective|ineffective|not_applicable|not_assessed|evidence_expired","applicability":"...","owner":"...","method":"...","notes":"...","evidence_ids":["..."],"finding_ids":["..."],"proposed_by":"human|ai","proposal_rationale":"...","proposed_status":"...","review_deadline":"...","next_review_at":"..."}` | Create assessment. Human `effective`/`partially_effective`/`ineffective` requires known evidence IDs or an existing control mapping. `proposed_by: "ai"` requires `proposal_rationale`, stores `status: not_assessed`, `validation_status: pending`, `assessed_at: null`. Returns `201`. |
-| `POST` | `/api/grc/assessments/{id}/validate` | `write` | `{"decision":"validate|reject","status":"...","notes":"...","review_deadline":"...","next_review_at":"..."}` | Validate or reject a pending AI proposal. Validation of effective/partial/ineffective still requires stored evidence or mapping (`422` otherwise). Returns updated assessment; non-pending returns `409`. |
+| `POST` | `/api/grc/assessments/{id}/validate` | `write` | `{"decision":"validate|reject","status":"...","notes":"...","review_deadline":"...","next_review_at":"..."}` | Validate or reject a pending AI proposal. Validation of effective/partial/ineffective still requires stored evidence or mapping (`422` otherwise). Returns updated assessment; non-pending returns `409`. Pending AI proposals remain `not_assessed` during evaluation even when proposing `not_applicable`; an explicit human `not_applicable` status is preserved without evidence. |
 
 ## 4. Evidence mappings
 
@@ -101,7 +101,7 @@ SOC 2, PCI DSS v4.0.1, GDPR, India DPDP Act 2023, OWASP ASVS 5.0.
 | `GET` | `/api/grc/vendors` | `read` | `?project_id=&status=&q=&limit=&offset=` | List vendor inventory. |
 | `POST` | `/api/grc/vendors` | `write` | `{"project_id":"...","name":"...","service_description":"...","business_criticality":"low|medium|high|critical","data_access_classification":"...","owner":"...","contract_refs":["..."],"certification_refs":["..."],"assessment_evidence_ids":["..."],"supply_chain_risk_notes":"...","review_interval_days":7-3650}` | Add vendor; computes deterministic score/rating, sets onboarding pending, creates pending `vendor_onboarding` approval. Returns `{vendor, approval}` (`201`). |
 | `GET` | `/api/grc/vendors/{id}` | `read` | — | Returns `{vendor, assessments}`. |
-| `PUT` | `/api/grc/vendors/{id}` | `write` | Vendor inventory fields | Update inventory, recompute inherent score. Cannot bypass approval/offboarding status (`422`). Mismatched project `403`. |
+| `PUT` | `/api/grc/vendors/{id}` | `write` | Vendor inventory fields | Update inventory, recompute inherent score/rating (existing validation stays intact). Cannot bypass approval/offboarding status (`422`), including attempts to set a different status than stored. Mismatched project `403`. |
 | `GET` | `/api/grc/vendors/{id}/assessments` | `read` | `?limit=&offset=` | List assessments for vendor. |
 | `POST` | `/api/grc/vendors/{id}/assessments` | `write` | `{"project_id":"...","questionnaire":[{"question":"...","answer":"yes|partial|no|not_applicable|"}],"responses":{"q1":"yes"},"evidence_ids":["..."],"notes":"...","next_review_at":"..."}` | Record assessment; requires questionnaire or responses; evidence IDs must reference stored evidence. Stores `pending_review` with deterministic score/rating. Returns `201`. |
 | `POST` | `/api/grc/vendor-assessments/{id}/validate` | `write` | `{"decision":"validate|reject","notes":"..."}` | Human validation of a pending assessment; validated updates vendor applied score/rating and next review. Non-pending returns `409`. |
@@ -114,7 +114,7 @@ SOC 2, PCI DSS v4.0.1, GDPR, India DPDP Act 2023, OWASP ASVS 5.0.
 | `GET` | `/api/grc/approvals` | `read` | `?project_id=&status=pending|approved|rejected&limit=&offset=` | List GRC approvals. |
 | `POST` | `/api/grc/approvals` | `write` | `{"project_id":"...","resource_type":"risk|policy|policy_exception|vendor","resource_id":"...","action":"risk_acceptance|policy_publication|policy_exception|vendor_onboarding","rationale":"..."}` | Request approval. Action/resource pair validated; policy publication requires policy in `approval` state; duplicate pending approval returns `409`; mismatched project `403`. Returns `201`. |
 | `GET` | `/api/grc/approvals/{id}` | `read` | — | Get approval. |
-| `POST` | `/api/grc/approvals/{id}/decide` | `admin` | `{"decision":"approve|reject","note":"..."}` | Decide pending approval. Applies action side effects (risk acceptance, policy publication approval fields, exception status, vendor onboarding approved/rejected) and writes audit. Non-pending returns `409`. |
+| `POST` | `/api/grc/approvals/{id}/decide` | `admin` | `{"decision":"approve|reject","note":"..."}` | Decide pending approval. Applies action side effects (risk acceptance, policy publication approval fields, exception status, vendor onboarding approved/rejected) and writes audit. Non-pending returns `409`; approving onboarding for an already offboarded vendor returns `409`. Note: no four-eyes requester/approver split is enforced; single-admin deployments remain supported. |
 
 ## 10. Continuous compliance runs
 
@@ -138,6 +138,9 @@ Supported types: `enterprise_risk`, `treatment`, `compliance_gap`,
 `executive_security_summary`, `audit_evidence`. Every report includes scope,
 framework versions, assessment date, evidence references, unknowns, gaps, and
 limitations; automated checks never claim certification or legal compliance.
+CSV exports neutralize cells beginning with spreadsheet-formula characters
+(`=`, `+`, `-`, `@`, leading tab/CR) with a leading single quote so they are
+treated as text by spreadsheet software.
 
 ## 12. Assistant integration (existing endpoint)
 

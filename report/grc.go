@@ -383,6 +383,9 @@ func RenderGRCCSV(rep GRCReport) ([]byte, error) {
 	limitText := strings.Join(rep.Limitations, " | ")
 	writeRow := func(recType, id, name, status, score, owner, ev, details string) {
 		row := append(append([]string{}, meta...), recType, id, name, status, score, owner, ev, details, unknownText, limitText)
+		for i := range row {
+			row[i] = csvSafe(row[i])
+		}
 		_ = w.Write(row)
 	}
 	for _, r := range rep.Risks {
@@ -430,6 +433,22 @@ func RenderGRCCSV(rep GRCReport) ([]byte, error) {
 	}
 	w.Flush()
 	return buf.Bytes(), w.Error()
+}
+
+// csvSafe neutralizes cells that spreadsheet applications could interpret as
+// formulas (CSV injection) by prefixing them with a single quote.
+func csvSafe(s string) string {
+	if s == "" {
+		return s
+	}
+	if s[0] == '\t' || s[0] == '\r' || s[0] == '\n' {
+		return "'" + s
+	}
+	trimmed := strings.TrimLeft(s, " \t\r\n")
+	if trimmed != "" && strings.ContainsRune("=+-@", rune(trimmed[0])) {
+		return "'" + s
+	}
+	return s
 }
 
 func escMD(s string) string {
