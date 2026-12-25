@@ -674,6 +674,33 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before openin
 - Run `gofmt`, `go vet`, explicit-package `go test`, and the dashboard build before submitting.
 - Report security vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in public issues.
 
+## Screenshots
+
+### Dashboard
+![Dashboard](assets/screenshots/desktop/01-home-dashboard.png)
+
+### Personal Assistant
+![Assistant](assets/screenshots/desktop/02-personal-assistant.png)
+
+### Red Team
+![Red Team](assets/screenshots/desktop/10-red-team.png)
+
+### SOC Dashboard
+![SOC](assets/screenshots/desktop/15-soc-dashboard.png)
+
+### GRC Dashboard
+![GRC](assets/screenshots/desktop/20-grc-overview.png)
+
+### Skills Library
+![Skills](assets/screenshots/desktop/43-skills-library.png)
+
+## Demo Videos
+
+- [Full Product Demo](assets/videos/ARES-X-Full-Demo.mp4)
+- [GRC Demo](assets/videos/ARES-X-GRC-Demo.mp4)
+- [Launch Trailer](assets/videos/ARES-X-Launch-Trailer.mp4)
+- [Social Reel](assets/videos/ARES-X-Social-Reel.mp4)
+
 ## Security
 
 Please do not open public issues for vulnerabilities. Follow [SECURITY.md](SECURITY.md) for private reporting and include reproduction steps, configuration, and impact. Only test systems you are authorized to assess.
