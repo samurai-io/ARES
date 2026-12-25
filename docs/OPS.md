@@ -21,6 +21,15 @@
 - **System → Logs & Audit:** live SSE activity plus searchable recent audit rows.
 - **System → Settings:** read runtime policy/egress posture; edit the **Approval control gate** (`manual|auto_approve` and rule JSON) and persisted settings; manage schedules/triggers (fire manually). Gate rules are read per tool call from persisted settings or env defaults.
 
+## GRC / Security & Compliance operations
+- Startup idempotently seeds the starter framework catalog (`grc.BuiltinFrameworkCatalog`: NIST CSF 2.0, NIST SP 800-53 Rev. 5, ISO/IEC 27001:2022, CIS Controls v8.1, SOC 2, PCI DSS v4.0.1, GDPR, India DPDP Act 2023, OWASP ASVS 5.0) if a framework name+version is not already stored. Operator imports (`POST /api/grc/frameworks/import`, admin-only) require `license_acknowledged: true` and are additive.
+- Scheduled continuous compliance: `runGRCScheduleLoop` runs every `ARES_GRC_SCHEDULE_INTERVAL` (default `15m`; minimum `1m`; invalid/sub-minute values fall back to 15m). Each tick evaluates every stored project, persists a `grc_assessment_runs` snapshot with gaps, updates downgraded assessment statuses, and emits a `grc_gaps` activity event when gaps exist. Manual runs use `POST /api/grc/runs`.
+- GRC schema is additive `CREATE TABLE/INDEX IF NOT EXISTS` in `db/schema.sql` (`grc_frameworks`, `grc_controls`, `grc_control_assessments`, `grc_evidence_mappings`, `grc_risks`, `grc_policies`, `grc_policy_versions`, `grc_policy_exceptions`, `grc_treatments`, `grc_vendors`, `grc_vendor_assessments`, `grc_approvals`, `grc_assessment_runs`). Back up PostgreSQL as part of normal `pg_dump`; GRC records and evidence references are included.
+- Monitoring: `GET /api/grc/overview?project_id=` (summary/gaps/heatmaps/pending approvals), `GET /api/grc/runs` (scheduled/manual snapshots), `GET /api/grc/approvals?status=pending`, and `GET /api/audit` filtering GRC tool actions (`grc_*` tools). Report exports write audit entries. Pending risk acceptance, policy publication, policy exceptions, and vendor onboarding require admin decisions.
+- Roles: reads/reports use `read`; mutations/runs use `write`; framework imports and approval decisions use `admin`. Project-scoped filters validate stored projects; cross-project updates/links return 403.
+- Reporting: `GET /api/grc/reports` lists types/formats; `GET /api/grc/reports/{type}?project_id=&format=md|json|csv` exports scope, framework versions, assessment date, evidence references, unknowns, gaps, and limitations. Reports never assert certification/legal compliance.
+- Troubleshooting: 422 on effective assessment/evidence link means missing or unknown stored evidence; 403 on treatment task means the project is not verified or lacks active permission; 409 on publication/approval means required admin approval is absent or already decided; `grc_gaps` activity events only fire for scheduled runs with gaps.
+
 ## Approval control gate
 - Env defaults: `ARES_GATE_MODE=manual` (`manual|auto_approve`) and `ARES_GATE_RULES=[]` (JSON array). Persisted dashboard settings `gate.mode` and `gate.rules` override env; editing via `POST /api/settings` validates values (400 on invalid).
 - Rule kinds: `contains` (case-insensitive command substring), `regex` (Go RE2), `argv_prefix` (ordered argv prefix). Actions: `allow`, `deny`, `approval`.
@@ -71,7 +80,7 @@
 ## Upgrades
 - Update code/images, rebuild: `docker compose --profile worker build` (and `docker compose --profile recorder build recorder` if used).
 - `db/schema.sql` uses `CREATE TABLE IF NOT EXISTS` plus idempotent `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` for new fields (`tasks.workflow`/`tool_policy`, `findings.verification_tier`, `verifications.tier`, etc.); back up before upgrades and verify schema changes against Postgres.
-- After upgrade, verify `go mod verify`, `go test ./agent ./cmd/ares-recorder ./db ./egress ./intercept ./llmpool ./report ./sandbox ./server ./traffic ./web`, `GET /readyz`, LLM health, control-gate settings validation, and a benign scoped task.
+- After upgrade, verify `go mod verify`, `go test ./agent ./cmd/ares-recorder ./db ./egress ./grc ./intercept ./llmpool ./report ./sandbox ./server ./traffic ./web`, `GET /readyz`, LLM health, control-gate settings validation, GRC overview/report export, and a benign scoped task.
 - `ARES_UPDATE_CHECK=1` enables version check flag only; no auto-update or auto-apply occurs.
 
 ## Release verification

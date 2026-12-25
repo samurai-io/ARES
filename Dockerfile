@@ -17,13 +17,17 @@ COPY cmd ./cmd
 COPY agent ./agent
 COPY db ./db
 COPY egress ./egress
+COPY grc ./grc
 COPY intercept ./intercept
 COPY llmpool ./llmpool
 COPY llmrec ./llmrec
 COPY mcphttp ./mcphttp
+COPY ml ./ml
+COPY netcap ./netcap
 COPY report ./report
 COPY sandbox ./sandbox
 COPY server ./server
+COPY siem ./siem
 COPY traffic ./traffic
 COPY web/embed.go ./web/embed.go
 COPY --from=web /src/web/dist ./web/dist

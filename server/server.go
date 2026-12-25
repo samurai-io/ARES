@@ -63,10 +63,10 @@ type Server struct {
 	hub       *SSEHub
 	jwtKey    []byte
 	staticFS  fs.FS
-	limiter        *authLimiter
-	verifier       *agent.OwnershipVerifier
-	netcapMgr      *netcap.Manager
-	mlSuite        *ml.Suite
+	limiter   *authLimiter
+	verifier  *agent.OwnershipVerifier
+	netcapMgr *netcap.Manager
+	mlSuite   *ml.Suite
 	// trustedProxies controls whether X-Forwarded-For/X-Real-IP are honored.
 	trustedProxies []netip.Prefix
 
@@ -150,6 +150,9 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 	if err := s.seedDefaultLLM(ctx); err != nil {
 		return nil, err
 	}
+	if err := s.seedGRCFrameworks(ctx); err != nil {
+		return nil, err
+	}
 	if err := s.reloadPool(ctx); err != nil {
 		return nil, err
 	}
@@ -192,8 +195,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/auth/status", s.handleAuthStatus)
 	mux.HandleFunc("POST /api/auth/setup", s.handleAuthSetup)
 	mux.HandleFunc("POST /api/auth/login", s.handleAuthLogin)
-	mux.HandleFunc("POST /api/auth/logout", func(w http.ResponseWriter, _ *http.Request) {
-		http.SetCookie(w, &http.Cookie{Name: cookieName, Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	mux.HandleFunc("POST /api/auth/logout", func(w http.ResponseWriter, r *http.Request) {
+		http.SetCookie(w, &http.Cookie{Name: cookieName, Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: s.requestIsHTTPS(r)})
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	})
 
@@ -256,6 +259,59 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/findings", write(s.handleCreateFinding))
 	mux.HandleFunc("POST /api/findings/{id}/verify", write(s.handleVerifyFinding))
 	mux.HandleFunc("GET /api/reports/{taskId}", read(s.handleExportReport))
+
+	// GRC (Security & Compliance) APIs
+	mux.HandleFunc("GET /api/grc/overview", read(s.handleGRCOverview))
+	mux.HandleFunc("GET /api/grc/frameworks", read(s.handleGRCFrameworks))
+	mux.HandleFunc("POST /api/grc/frameworks/import", admin(s.handleGRCImportFramework))
+	mux.HandleFunc("GET /api/grc/frameworks/{id}", read(s.handleGRCFramework))
+	mux.HandleFunc("GET /api/grc/controls", read(s.handleGRCControls))
+	mux.HandleFunc("GET /api/grc/controls/{id}", read(s.handleGRCControl))
+	mux.HandleFunc("GET /api/grc/assessments", read(s.handleGRCAssessments))
+	mux.HandleFunc("POST /api/grc/assessments", write(s.handleGRCCreateAssessment))
+	mux.HandleFunc("POST /api/grc/assessments/{id}/validate", write(s.handleGRCValidateAssessment))
+	mux.HandleFunc("GET /api/grc/evidence", read(s.handleGRCEvidence))
+	mux.HandleFunc("POST /api/grc/evidence", write(s.handleGRCCreateEvidence))
+	mux.HandleFunc("POST /api/grc/evidence/{id}/verify", write(s.handleGRCVerifyEvidence))
+	mux.HandleFunc("GET /api/grc/risks", read(s.handleGRCRisks))
+	mux.HandleFunc("POST /api/grc/risks", write(s.handleGRCCreateRisk))
+	mux.HandleFunc("GET /api/grc/risks/{id}", read(s.handleGRCRisk))
+	mux.HandleFunc("PUT /api/grc/risks/{id}", write(s.handleGRCUpdateRisk))
+	mux.HandleFunc("DELETE /api/grc/risks/{id}", write(s.handleGRCDeleteRisk))
+	mux.HandleFunc("POST /api/grc/risks/{id}/recommend", write(s.handleGRCRiskRecommendation))
+	mux.HandleFunc("POST /api/grc/risks/{id}/accept", write(s.handleGRCRiskAcceptance))
+	mux.HandleFunc("GET /api/grc/policies", read(s.handleGRCPolicies))
+	mux.HandleFunc("POST /api/grc/policies", write(s.handleGRCCreatePolicy))
+	mux.HandleFunc("GET /api/grc/policies/{id}", read(s.handleGRCPolicy))
+	mux.HandleFunc("PUT /api/grc/policies/{id}", write(s.handleGRCUpdatePolicy))
+	mux.HandleFunc("GET /api/grc/policies/{id}/versions", read(s.handleGRCPolicyVersions))
+	mux.HandleFunc("POST /api/grc/policies/{id}/versions", write(s.handleGRCCreatePolicyVersion))
+	mux.HandleFunc("POST /api/grc/policies/{id}/transition", write(s.handleGRCPolicyTransition))
+	mux.HandleFunc("GET /api/grc/policies/{id}/exceptions", read(s.handleGRCPolicyExceptions))
+	mux.HandleFunc("POST /api/grc/policies/{id}/exceptions", write(s.handleGRCCreatePolicyException))
+	mux.HandleFunc("GET /api/grc/exceptions", read(s.handleGRCAllPolicyExceptions))
+	mux.HandleFunc("GET /api/grc/treatments", read(s.handleGRCTreatments))
+	mux.HandleFunc("POST /api/grc/treatments", write(s.handleGRCCreateTreatment))
+	mux.HandleFunc("GET /api/grc/treatments/{id}", read(s.handleGRCTreatment))
+	mux.HandleFunc("PUT /api/grc/treatments/{id}", write(s.handleGRCUpdateTreatment))
+	mux.HandleFunc("POST /api/grc/treatments/{id}/verify", write(s.handleGRCVerifyTreatment))
+	mux.HandleFunc("POST /api/grc/treatments/{id}/task", write(s.handleGRCTreatmentTask))
+	mux.HandleFunc("GET /api/grc/vendors", read(s.handleGRCVendors))
+	mux.HandleFunc("POST /api/grc/vendors", write(s.handleGRCCreateVendor))
+	mux.HandleFunc("GET /api/grc/vendors/{id}", read(s.handleGRCVendor))
+	mux.HandleFunc("PUT /api/grc/vendors/{id}", write(s.handleGRCUpdateVendor))
+	mux.HandleFunc("GET /api/grc/vendors/{id}/assessments", read(s.handleGRCVendorAssessments))
+	mux.HandleFunc("POST /api/grc/vendors/{id}/assessments", write(s.handleGRCCreateVendorAssessment))
+	mux.HandleFunc("POST /api/grc/vendors/{id}/offboard", write(s.handleGRCVendorOffboard))
+	mux.HandleFunc("POST /api/grc/vendor-assessments/{id}/validate", write(s.handleGRCValidateVendorAssessment))
+	mux.HandleFunc("GET /api/grc/approvals", read(s.handleGRCApprovals))
+	mux.HandleFunc("POST /api/grc/approvals", write(s.handleGRCCreateApproval))
+	mux.HandleFunc("GET /api/grc/approvals/{id}", read(s.handleGRCApproval))
+	mux.HandleFunc("POST /api/grc/approvals/{id}/decide", admin(s.handleGRCDecideApproval))
+	mux.HandleFunc("GET /api/grc/runs", read(s.handleGRCRuns))
+	mux.HandleFunc("POST /api/grc/runs", write(s.handleGRCCreateRun))
+	mux.HandleFunc("GET /api/grc/reports", read(s.handleGRCReports))
+	mux.HandleFunc("GET /api/grc/reports/{type}", read(s.handleGRCReport))
 	mux.HandleFunc("GET /api/evidence", read(s.handleListEvidence))
 	mux.HandleFunc("POST /api/evidence", write(s.handleAddEvidence))
 	mux.HandleFunc("GET /api/traffic", read(s.handleListTraffic))
@@ -539,7 +595,7 @@ func (s *Server) handleAuthSetup(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	setSessionCookie(w, tok)
+	s.setSessionCookie(w, r, tok)
 	writeJSON(w, http.StatusCreated, map[string]any{"token": tok, "user": user})
 }
 
@@ -566,7 +622,7 @@ func (s *Server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	setSessionCookie(w, tok)
+	s.setSessionCookie(w, r, tok)
 	writeJSON(w, http.StatusOK, map[string]any{"token": tok, "user": u})
 }
 
@@ -1610,6 +1666,7 @@ func (s *Server) StartBackground(ctx context.Context) {
 	s.engine.Recover(ctx)
 	go s.runScheduleLoop(ctx)
 	go s.runRetentionLoop(ctx)
+	go s.runGRCScheduleLoop(ctx)
 }
 
 func (s *Server) runRetentionLoop(ctx context.Context) {

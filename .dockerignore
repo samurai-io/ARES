@@ -18,3 +18,5 @@ scripts/__pycache__
 **/__pycache__
 **/*.pyc
 *.log
+assets/videos
+assets/screenshots

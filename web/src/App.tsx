@@ -12,6 +12,7 @@ import { HelpPage, LlmModelsPage, LogsPage, SecurityPage, SettingsPage } from ".
 import { BlueTeamPage, RedTeamPage, ReverseEngPage } from "./pages/TeamsPages";
 import { FirstRunWizard } from "./pages/Wizard";
 import { AssetsPage, FindingsPage, GraphPage, ReportsEvidencePage, TasksPage, TrafficPage } from "./pages/WorkPages";
+import { GRCPage } from "./pages/GRCPage";
 import { Icon } from "./ui/icons";
 import { Badge, Btn, ErrorState, inputCls, LoadingState } from "./ui/primitives";
 
@@ -441,6 +442,15 @@ function AuthenticatedApp({
 
           {page === "reports" && (
             <ReportsEvidencePage tasks={data.tasks} evidence={data.evidence} refresh={refreshAll} notify={notify} />
+          )}
+
+          {page === "grc" && (
+            <GRCPage
+              projects={data.projects}
+              role={authState.role}
+              beginnerMode={authState.beginner_mode}
+              notify={notify}
+            />
           )}
 
           {page === "traffic" && (

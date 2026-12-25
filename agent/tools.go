@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -483,16 +484,37 @@ func ExecuteTool(ctx context.Context, ec ToolExecContext, name string, args map[
 		b, _ := json.Marshal(tasks)
 		raw = string(b)
 	case toolName == "skill_search":
-		q := strings.ToLower(str("query"))
-		var matches []map[string]string
-		for _, sk := range LoadSkills(ec.WorkspaceRoot) {
-			if q == "" || strings.Contains(strings.ToLower(sk.Name+sk.Description), q) {
-				matches = append(matches, map[string]string{"name": sk.Name, "description": sk.Description, "path": sk.Path})
-				_ = ec.Store.AddSkillUsage(ctx, db.SkillUsage{SkillName: sk.Name, AgentID: ec.AgentID, TaskID: ec.TaskID, Outcome: "searched"})
+		if path := strings.TrimSpace(str("path")); path != "" {
+			offset, _ := strconv.Atoi(strings.TrimSpace(str("offset")))
+			maxChars, _ := strconv.Atoi(strings.TrimSpace(str("max_chars")))
+			res, err := ReadSkill(ec.WorkspaceRoot, path, offset, maxChars)
+			if err != nil {
+				status := "error"
+				if strings.Contains(err.Error(), "denied") {
+					status = "denied"
+				}
+				recordAudit(ctx, ec, toolName, path, "read skill", "", status, err, start)
+				return "", err
 			}
+			raw = FormatSkillRead(res)
+			targetDesc = res.Path
+			commandDesc = fmt.Sprintf("read skill offset=%d max_chars=%d", res.Offset, maxChars)
+			_ = ec.Store.AddSkillUsage(ctx, db.SkillUsage{SkillName: res.Name, AgentID: ec.AgentID, TaskID: ec.TaskID, Outcome: "read"})
+			break
+		}
+		q := strings.ToLower(str("query"))
+		limit, _ := strconv.Atoi(strings.TrimSpace(str("limit")))
+		matches := SearchSkills(ec.WorkspaceRoot, q, limit)
+		if matches == nil {
+			matches = []SkillSearchMatch{}
+		}
+		for _, m := range matches {
+			_ = ec.Store.AddSkillUsage(ctx, db.SkillUsage{SkillName: m.Name, AgentID: ec.AgentID, TaskID: ec.TaskID, Outcome: "searched"})
 		}
 		b, _ := json.Marshal(matches)
 		raw = string(b)
+		targetDesc = q
+		commandDesc = "skill_search query"
 	case toolName == "mcp_invoke":
 		if ec.MCPClient == nil {
 			err := errors.New("MCP client unavailable")

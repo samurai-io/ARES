@@ -252,9 +252,27 @@ func constantTimeEq(a, b string) bool {
 	return len(a) > 0 && subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
 }
 
-func setSessionCookie(w http.ResponseWriter, token string) {
+func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, token string) {
 	http.SetCookie(w, &http.Cookie{
 		Name: cookieName, Value: token, Path: "/",
 		HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: 86400,
+		Secure: s.requestIsHTTPS(r),
 	})
+}
+
+// requestIsHTTPS reports whether the client connection is HTTPS, either
+// directly or through a trusted reverse proxy that sets X-Forwarded-Proto.
+func (s *Server) requestIsHTTPS(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	if r.TLS != nil {
+		return true
+	}
+	addr, ok := parseIPHost(r.RemoteAddr)
+	if !ok || !ipInPrefixes(addr, s.trustedProxies) {
+		return false
+	}
+	proto := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0])
+	return strings.EqualFold(proto, "https")
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/samurai-io/ares/grc"
 	"github.com/samurai-io/ares/intercept"
 	"github.com/samurai-io/ares/llmpool"
 	"github.com/samurai-io/ares/llmrec"
@@ -71,44 +72,70 @@ type MemoryStore struct {
 	socIncidents   map[string]siem.Incident
 	packetCaptures map[string]netcap.Capture
 	packetFrames   map[string][]netcap.Packet
+
+	grcFrameworks     map[string]grc.Framework
+	grcControls       map[string]grc.Control
+	grcAssessments    map[string]grc.ControlAssessment
+	grcEvidence       map[string]grc.EvidenceMapping
+	grcRisks          map[string]grc.Risk
+	grcPolicies       map[string]grc.Policy
+	grcPolicyVersions map[string][]grc.PolicyVersion
+	grcExceptions     map[string]grc.PolicyException
+	grcTreatments     map[string]grc.Treatment
+	grcVendors        map[string]grc.Vendor
+	grcVendorAssess   map[string]grc.VendorAssessment
+	grcApprovals      map[string]grc.GRCApproval
+	grcRuns           []grc.AssessmentRun
 }
 
 // NewMemoryStore creates an initialized MemoryStore.
 func NewMemoryStore(cipher *Cipher) *MemoryStore {
 	return &MemoryStore{
-		cipher:         cipher,
-		users:          make(map[string]User),
-		settings:       make(map[string]string),
-		targetRules:    make(map[string]intercept.TargetRule),
-		projects:       make(map[string]Project),
-		proposals:      make(map[string]AssistantProposal),
-		companies:      make(map[string]Company),
-		assets:         make(map[string]Asset),
-		tasks:          make(map[string]Task),
-		goals:          make(map[string]Goal),
-		intents:        make(map[string]Intent),
-		findings:       make(map[string]report.Finding),
-		llmProfiles:    make(map[string]llmpool.Profile),
-		llmSecrets:     make(map[string]string),
-		llmBindings:    make(map[string]string),
-		llmBreakers:    make(map[string]llmpool.BreakerState),
-		agents:         make(map[string]AgentRecord),
-		promptVersions: make(map[string][]PromptVersion),
-		mcpServers:     make(map[string]mcphttp.ServerConfig),
-		tools:          make(map[string]ToolRecord),
-		conversations:  make(map[string]Conversation),
-		messages:       make(map[string][]Message),
-		lessons:        make(map[string]Lesson),
-		approvals:      make(map[string]Approval),
-		triggers:       make(map[string]Trigger),
-		schedules:      make(map[string]Schedule),
-		verifications:  make(map[string]Verification),
-		toolUnlocks:    make(map[string]ToolUnlock),
-		detectionRules: make(map[string]siem.DetectionRule),
-		socAlerts:      make(map[string]siem.Alert),
-		socIncidents:   make(map[string]siem.Incident),
-		packetCaptures: make(map[string]netcap.Capture),
-		packetFrames:   make(map[string][]netcap.Packet),
+		cipher:            cipher,
+		users:             make(map[string]User),
+		settings:          make(map[string]string),
+		targetRules:       make(map[string]intercept.TargetRule),
+		projects:          make(map[string]Project),
+		proposals:         make(map[string]AssistantProposal),
+		companies:         make(map[string]Company),
+		assets:            make(map[string]Asset),
+		tasks:             make(map[string]Task),
+		goals:             make(map[string]Goal),
+		intents:           make(map[string]Intent),
+		findings:          make(map[string]report.Finding),
+		llmProfiles:       make(map[string]llmpool.Profile),
+		llmSecrets:        make(map[string]string),
+		llmBindings:       make(map[string]string),
+		llmBreakers:       make(map[string]llmpool.BreakerState),
+		agents:            make(map[string]AgentRecord),
+		promptVersions:    make(map[string][]PromptVersion),
+		mcpServers:        make(map[string]mcphttp.ServerConfig),
+		tools:             make(map[string]ToolRecord),
+		conversations:     make(map[string]Conversation),
+		messages:          make(map[string][]Message),
+		lessons:           make(map[string]Lesson),
+		approvals:         make(map[string]Approval),
+		triggers:          make(map[string]Trigger),
+		schedules:         make(map[string]Schedule),
+		verifications:     make(map[string]Verification),
+		toolUnlocks:       make(map[string]ToolUnlock),
+		detectionRules:    make(map[string]siem.DetectionRule),
+		socAlerts:         make(map[string]siem.Alert),
+		socIncidents:      make(map[string]siem.Incident),
+		packetCaptures:    make(map[string]netcap.Capture),
+		packetFrames:      make(map[string][]netcap.Packet),
+		grcFrameworks:     make(map[string]grc.Framework),
+		grcControls:       make(map[string]grc.Control),
+		grcAssessments:    make(map[string]grc.ControlAssessment),
+		grcEvidence:       make(map[string]grc.EvidenceMapping),
+		grcRisks:          make(map[string]grc.Risk),
+		grcPolicies:       make(map[string]grc.Policy),
+		grcPolicyVersions: make(map[string][]grc.PolicyVersion),
+		grcExceptions:     make(map[string]grc.PolicyException),
+		grcTreatments:     make(map[string]grc.Treatment),
+		grcVendors:        make(map[string]grc.Vendor),
+		grcVendorAssess:   make(map[string]grc.VendorAssessment),
+		grcApprovals:      make(map[string]grc.GRCApproval),
 	}
 }
 
