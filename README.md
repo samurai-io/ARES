@@ -16,11 +16,14 @@
 
 **Most scanners detect. ARES proves.**
 
-[Quick start](#quick-start) · [Capabilities](#core-capabilities) · [Architecture](#architecture) · [Limitations](#important-limitations) · [Docs](#documentation)
+[Demo](#demo-videos--screenshots) · [Quick start](#quick-start) · [Capabilities](#core-capabilities) · [Architecture](#architecture) · [Limitations](#important-limitations) · [Docs](#documentation)
 
 </div>
 
-ARES X is a Go + PostgreSQL platform for **explicitly authorized** security testing, SOC triage, and defensive investigation. It combines a bounded 20-agent runtime, multi-provider LLM gateway, scoped tool execution, human approval gates, sandboxed workers, SIEM/detection tooling, a pure-Go packet analyzer, lightweight ML triage, evidence capture, an integrated GRC / Security & Compliance workspace (risk register, versioned controls, policy lifecycle, treatments, vendors, continuous compliance), and an embedded React/Tailwind dashboard.
+> [!NOTE]
+> **ARES X — Most scanners detect. ARES proves.**
+
+ARES X is a Go + PostgreSQL platform for **explicitly authorized** security testing, SOC triage, and defensive investigation. It combines a bounded 20-agent runtime, multi-provider LLM gateway, scoped tool execution, human approval gates, sandboxed workers, a local skill library, SIEM/detection tooling, a pure-Go packet analyzer, lightweight ML triage, evidence capture, an integrated GRC / Security & Compliance workspace (risk register, versioned controls, policy lifecycle, treatments, vendors, continuous compliance), and an embedded React/Tailwind dashboard.
 
 > [!WARNING]
 > **Authorization required.** Use ARES X only against systems you own or have explicit written permission to test. Scope allows/blocks, project ownership verification, approval gates, egress policy, and sandbox controls are enforced by design. Do not weaken them in production.
@@ -32,6 +35,7 @@ ARES X is a Go + PostgreSQL platform for **explicitly authorized** security test
 ## Table of contents
 
 - [Why ARES X](#why-ares-x)
+- [Demo videos & screenshots](#demo-videos--screenshots)
 - [Core capabilities](#core-capabilities)
 - [Architecture](#architecture)
 - [Quick start](#quick-start)
@@ -56,6 +60,118 @@ ARES X is a Go + PostgreSQL platform for **explicitly authorized** security test
 
 <img src="assets/divider.svg" alt="" width="100%">
 
+## Demo videos & screenshots
+
+> [!NOTE]
+> All videos and screenshots below are genuine captures from an isolated local PostgreSQL 16 demo deployment (`sandbox=required`, `egress=enforced`, `Beginner Mode: ON`) using **synthetic demonstration data only** (`.invalid` domains, RFC 5737 TEST-NET IPs, fictional vendors, and benign local fixtures). No external targets or real credentials appear in any capture.
+
+### Videos
+
+GitHub READMEs do not reliably auto-play relative `.mp4` files inline, so each recording is linked directly from `assets/videos/` for preview or download (to embed inline players on GitHub, drag-and-drop these MP4 files into the GitHub README web editor).
+
+| Video | Format | Duration | Size | Audio |
+| --- | --- | --- | --- | --- |
+| [**ARES-X-Full-Demo.mp4**](assets/videos/ARES-X-Full-Demo.mp4) — Complete platform walkthrough | 1920×1080 (16:9), H.264 30fps | 3m 16s | 10.6 MB | Silent (VO-ready) |
+| [**ARES-X-Launch-Trailer.mp4**](assets/videos/ARES-X-Launch-Trailer.mp4) — Launch trailer | 1920×1080 (16:9), H.264 30fps | 1m 13s | 5.5 MB | Ambient synth (AAC) |
+| [**ARES-X-GRC-Demo.mp4**](assets/videos/ARES-X-GRC-Demo.mp4) — 6-module GRC walkthrough | 1920×1080 (16:9), H.264 30fps | 1m 51s | 4.8 MB | Silent (VO-ready) |
+| [**ARES-X-Social-Reel.mp4**](assets/videos/ARES-X-Social-Reel.mp4) — Vertical social reel | 1080×1920 (9:16), H.264 30fps | 35.8s | 2.2 MB | Ambient synth (AAC) |
+
+### Desktop highlights (`1920×1080`)
+
+<table width="100%">
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/01-home-dashboard.png" alt="ARES X Home Dashboard" width="100%">
+      <br><sub><b>Home / Dashboard</b> — Safe Mode, Live SSE, quick actions, and Stop All</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/03-assistant-response.png" alt="ARES X Personal Assistant" width="100%">
+      <br><sub><b>Personal Assistant</b> — Unified console grounded in stored workspace data</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/12-verified-findings.png" alt="ARES X Verified Findings" width="100%">
+      <br><sub><b>Findings</b> — Proof-first candidates and graded verification tiers</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/15-soc-dashboard.png" alt="ARES X SOC and Alerts" width="100%">
+      <br><sub><b>SOC &amp; Alerts</b> — Deterministic MITRE ATT&amp;CK alerts &amp; human containment</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/20-grc-overview.png" alt="ARES X GRC Overview" width="100%">
+      <br><sub><b>Security &amp; Compliance (GRC)</b> — Inherent/residual heatmaps &amp; gaps</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/19-ml-triage.png" alt="ARES X Pure-Go ML Triage" width="100%">
+      <br><sub><b>AI / ML Models</b> — Pure-Go neural triage, loss curves &amp; flow scoring</sub>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><b>Browse all 43 desktop screenshots (1920×1080)</b></summary>
+
+#### Start & Work
+| Screenshot | Screenshot |
+| :---: | :---: |
+| ![Login screen](assets/screenshots/desktop/00-login-screen.png)<br><sub>`00-login-screen.png`</sub> | ![Home Dashboard](assets/screenshots/desktop/01-home-dashboard.png)<br><sub>`01-home-dashboard.png`</sub> |
+| ![Personal Assistant](assets/screenshots/desktop/02-personal-assistant.png)<br><sub>`02-personal-assistant.png`</sub> | ![Assistant Response](assets/screenshots/desktop/03-assistant-response.png)<br><sub>`03-assistant-response.png`</sub> |
+| ![Agent Activity and Audit Log](assets/screenshots/desktop/04-agent-activity.png)<br><sub>`04-agent-activity.png`</sub> | ![Task Management](assets/screenshots/desktop/05-task-management.png)<br><sub>`05-task-management.png`</sub> |
+| ![Live Task Progress](assets/screenshots/desktop/06-live-task-progress.png)<br><sub>`06-live-task-progress.png`</sub> | ![Asset Inventory](assets/screenshots/desktop/07-asset-inventory.png)<br><sub>`07-asset-inventory.png`</sub> |
+| ![Asset Graph](assets/screenshots/desktop/08-asset-graph.png)<br><sub>`08-asset-graph.png`</sub> | ![Exploration Graph](assets/screenshots/desktop/09-exploration-graph.png)<br><sub>`09-exploration-graph.png`</sub> |
+| ![Security Assessment Templates](assets/screenshots/desktop/11-security-assessment.png)<br><sub>`11-security-assessment.png`</sub> | ![Verified Findings](assets/screenshots/desktop/12-verified-findings.png)<br><sub>`12-verified-findings.png`</sub> |
+| ![Evidence Viewer](assets/screenshots/desktop/13-evidence-viewer.png)<br><sub>`13-evidence-viewer.png`</sub> | ![Report Generation](assets/screenshots/desktop/31-report-generation.png)<br><sub>`31-report-generation.png`</sub> |
+| ![Traffic Hash Chain](assets/screenshots/desktop/41-traffic-hash-chain.png)<br><sub>`41-traffic-hash-chain.png`</sub> | |
+
+#### Defense & Teams
+| Screenshot | Screenshot |
+| :---: | :---: |
+| ![Red Team](assets/screenshots/desktop/10-red-team.png)<br><sub>`10-red-team.png`</sub> | ![Blue Team](assets/screenshots/desktop/14-blue-team.png)<br><sub>`14-blue-team.png`</sub> |
+| ![SOC Dashboard](assets/screenshots/desktop/15-soc-dashboard.png)<br><sub>`15-soc-dashboard.png`</sub> | ![SIEM Events](assets/screenshots/desktop/16-siem-events.png)<br><sub>`16-siem-events.png`</sub> |
+| ![Incident Management](assets/screenshots/desktop/17-incident-management.png)<br><sub>`17-incident-management.png`</sub> | ![Packet Analyzer](assets/screenshots/desktop/18-packet-analyzer.png)<br><sub>`18-packet-analyzer.png`</sub> |
+| ![ML Triage](assets/screenshots/desktop/19-ml-triage.png)<br><sub>`19-ml-triage.png`</sub> | ![Reverse Engineering](assets/screenshots/desktop/42-reverse-engineering.png)<br><sub>`42-reverse-engineering.png`</sub> |
+
+#### Security & Compliance (GRC)
+| Screenshot | Screenshot |
+| :---: | :---: |
+| ![GRC Overview](assets/screenshots/desktop/20-grc-overview.png)<br><sub>`20-grc-overview.png`</sub> | ![Risk Register](assets/screenshots/desktop/21-risk-register.png)<br><sub>`21-risk-register.png`</sub> |
+| ![Risk Heatmap](assets/screenshots/desktop/22-risk-heatmap.png)<br><sub>`22-risk-heatmap.png`</sub> | ![Compliance Frameworks](assets/screenshots/desktop/23-compliance-frameworks.png)<br><sub>`23-compliance-frameworks.png`</sub> |
+| ![Control Assessment](assets/screenshots/desktop/24-control-assessment.png)<br><sub>`24-control-assessment.png`</sub> | ![Control Evidence](assets/screenshots/desktop/25-control-evidence.png)<br><sub>`25-control-evidence.png`</sub> |
+| ![Policy Management](assets/screenshots/desktop/26-policy-management.png)<br><sub>`26-policy-management.png`</sub> | ![Risk Treatment](assets/screenshots/desktop/27-risk-treatment.png)<br><sub>`27-risk-treatment.png`</sub> |
+| ![Vendor Risk](assets/screenshots/desktop/28-vendor-risk.png)<br><sub>`28-vendor-risk.png`</sub> | ![Continuous Compliance](assets/screenshots/desktop/29-continuous-compliance.png)<br><sub>`29-continuous-compliance.png`</sub> |
+| ![Audit Evidence](assets/screenshots/desktop/30-audit-evidence.png)<br><sub>`30-audit-evidence.png`</sub> | |
+
+#### Automation & System
+| Screenshot | Screenshot |
+| :---: | :---: |
+| ![Agent Management](assets/screenshots/desktop/32-agent-management.png)<br><sub>`32-agent-management.png`</sub> | ![LLM Settings](assets/screenshots/desktop/33-llm-settings.png)<br><sub>`33-llm-settings.png`</sub> |
+| ![Tools and MCP](assets/screenshots/desktop/34-tools-and-mcp.png)<br><sub>`34-tools-and-mcp.png`</sub> | ![Memory](assets/screenshots/desktop/35-memory.png)<br><sub>`35-memory.png`</sub> |
+| ![Schedules and Triggers](assets/screenshots/desktop/36-schedules.png)<br><sub>`36-schedules.png`</sub> | ![Scope and Approvals](assets/screenshots/desktop/37-scope-and-approvals.png)<br><sub>`37-scope-and-approvals.png`</sub> |
+| ![Security Settings](assets/screenshots/desktop/38-security-settings.png)<br><sub>`38-security-settings.png`</sub> | ![Skills Library](assets/screenshots/desktop/43-skills-library.png)<br><sub>`43-skills-library.png`</sub> |
+| ![Help and Glossary](assets/screenshots/desktop/44-help-glossary.png)<br><sub>`44-help-glossary.png`</sub> | |
+
+</details>
+
+### Mobile (`390×844`)
+
+<table width="100%">
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/mobile/40-mobile-dashboard.png" alt="ARES X Mobile Dashboard" width="280">
+      <br><sub><b>Mobile Dashboard</b> (`40-mobile-dashboard.png`)</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/mobile/39-mobile-assistant.png" alt="ARES X Mobile Personal Assistant" width="280">
+      <br><sub><b>Mobile Personal Assistant</b> (`39-mobile-assistant.png`)</sub>
+    </td>
+  </tr>
+</table>
+
+<img src="assets/divider.svg" alt="" width="100%">
+
 ## Core capabilities
 
 <details open>
@@ -69,7 +185,7 @@ ARES X is a Go + PostgreSQL platform for **explicitly authorized** security test
 </details>
 
 <details>
-<summary><b>⚔️ Offensive Workflow and approval control</b></summary>
+<summary><b>⚔️ Offensive workflow and approval control</b></summary>
 
 - Staged playbooks: Reconnaissance, Vulnerability Discovery, Exploitation & Impact Proof, Independent Verification, and Evidence-Backed Reporting.
 - Presets cover Web Recon, API Assessment, Vulnerability Discovery & Triage, Exploitation & Impact Proof, Red Team, Finding Verification & Retest, Reverse Engineering, and Blue Team.
@@ -94,7 +210,7 @@ ARES X is a Go + PostgreSQL platform for **explicitly authorized** security test
 
 - Beginner Mode defaults to **on** and fails closed. It allows only safe workflow presets (`safe_website_check`, `safe_code_review`, `safe_retest`), a strict read-only/recon tool allowlist, and GET/HEAD web fetches. It blocks shell/python tool access, exploitation, brute force, DoS patterns, intrusive scanner tags, deferred unlocks, and destructive actions.
 - Disabling Beginner Mode requires an admin setting change with explicit confirmation token `I_UNDERSTAND_DISABLE_BEGINNER_MODE`, and remains audited.
-- The embedded dashboard provides 21 workspaces grouped for beginners, including Home, Personal Assistant, Tasks, Assets, Exploration Graph, Findings, Reports & Evidence, Traffic, Red Team, Blue Team, Reverse Engineering, Agents, Tools & MCP, Skills, Memory, Schedules, LLM Models, Logs, Scope & Approvals, Settings, and Help.
+- The embedded dashboard provides 26 workspaces grouped under Start, Work, Defense, Teams, Automation, and System: Home/Dashboard, Personal Assistant, Tasks, Assets, Exploration Graph, Findings, Reports & Evidence, Security & Compliance, Traffic, SOC & Alerts, SIEM & Logs, Packet Analyzer, AI/ML Models, Red Team, Blue Team, Reverse Engineering, Agents, Tools & MCP, Skills, Memory, Schedules & Triggers, LLM Models, Logs, Scope & Approvals, Settings, and Help.
 - The **Personal Assistant** supports a hybrid fast lane (`chat_fast` → `chat` → bound roles), fenced runtime context (time, active task scope/goals/facts/findings, assets, tools, skills), and a deterministic fallback when no LLM is available.
 - Safe Mode banner, emergency **Stop All**, plain-English glossary, and checked "Not available yet" states are shown in the UI. See [UI_PLAN.md](UI_PLAN.md).
 
@@ -103,10 +219,21 @@ ARES X is a Go + PostgreSQL platform for **explicitly authorized** security test
 <details>
 <summary><b>🧰 Tools, MCP, search, and asset import</b></summary>
 
-- Built-in tools include shell/Bash, Git, Python, Nmap, Nuclei, HTTPx, Subfinder, Katana, FFUF, SQLMap, Dalfox, Ghidra, Playwright browser, web search/fetch, graph/evidence helpers, MCP invocation, and finding/evidence proposals.
+- The 50-entry built-in tool catalog includes shell/Bash, Git, Python, Nmap, Nuclei, HTTPx, Subfinder, Katana, FFUF, SQLMap, Dalfox, Ghidra, Playwright browser, web search/fetch, graph/evidence helpers, MCP invocation, and finding/evidence proposals.
 - **MCP:** register HTTP, SSE, and stdio servers; test connectivity and list tools. HTTP/SSE calls use the governed egress client; stdio runs as one-shot sandboxed processes.
+- **Scanner availability is image-dependent.** The default worker image (`Dockerfile.worker`) includes `nmap`, Chromium, Python 3, Node/npm, git, curl, jq, dig, and OpenSSL. Other built-in scanner tools (`nuclei`, `httpx`, `subfinder`, `katana`, `ffuf`, `sqlmap`, `dalfox`, Playwright, Ghidra) are wired in the agent tool catalog but require those binaries/templates to be installed in a custom worker image or layered image; they are not bundled in the default worker image.
 - **Named web search providers:** DuckDuckGo (default), SearXNG, Tavily, and Brave via `ARES_SEARCH_PROVIDER`; requests validate URLs and run through the paced egress governor. Provider keys stay server-side in `.env`.
 - **Asset import:** `POST /api/assets/import` and the Assets UI accept CSV (`kind,value,...`), JSON arrays/objects, and Nmap XML. Import deduplicates kind+value, adds `imported` labels, creates Nmap `resolves_to` edges, and enforces size/count/field limits.
+
+</details>
+
+<details>
+<summary><b>🧩 Local skills engine and Claude-Red</b></summary>
+
+- **16 top-level skills:** 15 ARES-authored guides under `skills/*/SKILL.md` plus the MIT-licensed **Claude-Red** collection packaged as the single `claude-red` skill (`skills/claude-red/SKILL.md`), preserving 79 nested playbooks under `skills/claude-red/Skills/<category>/<skill>/SKILL.md` with its `LICENSE` and `UPSTREAM.md`.
+- **Discovery and bounded reads:** `skill_search` searches top-level skill metadata and nested playbooks by name and description. Agents can read a bounded chunk of one guide by `path` with `offset` and `max_chars` (default 4000, maximum 5000 characters). Reads are restricted to `SKILL.md` files under the active skills directory, reject path traversal and symlink escapes, and are returned as untrusted tool data. All 20 default agents include `skill_search`, and task prompts list available local skills for agents that can use it.
+- **Bundled and workspace lookup:** the skills directory resolves to `<workspace>/skills` when present, then `ARES_SKILLS_DIR`, then the image-bundled `/app/skills` (the Dockerfile copies `skills/` into the platform image).
+- **Precedence and provenance:** guides are reference material only. ARES authorization, scope, approvals, sandbox, egress, and audit controls always take precedence, even though playbooks contain example payloads and offensive techniques. Upstream Claude-Red files are copied byte-for-byte from pinned commit `6196ba7464662de34e8744d359f175d1a7bca530` (manifest `0.3.0`); no upstream installer, helper scripts, workflows, or assets are copied or run. See [`skills/claude-red/UPSTREAM.md`](skills/claude-red/UPSTREAM.md) and [`skills/claude-red/LICENSE`](skills/claude-red/LICENSE) for attribution.
 
 </details>
 
@@ -210,7 +337,7 @@ flowchart LR
 | `grc` | Governance, risk, and compliance domain: deterministic scoring, lifecycle gates, framework catalog/import validation, continuous compliance evaluation, and assistant grounding |
 | `cmd/ares-egress-proxy` | Outbound HTTP/HTTPS policy-enforcing egress proxy |
 | `cmd/ares-recorder` | Optional capture proxy, local CA, and extension ingest endpoint |
-| `agent` | Agent registry, prompts, task engine, tools, control gate, scope, RSI, assistant, search, and safety policy |
+| `agent` | Agent registry, prompts, task engine, tools, skills discovery/read, control gate, scope, RSI, assistant, search, and safety policy |
 | `server` | REST/SSE API, auth, beginner mode, GRC endpoints/reports, SOC/SIEM, packet analyzer, ML, asset import, and settings |
 | `db` | PostgreSQL and in-memory store, schema/migrations, GRC persistence, and other persistence |
 | `intercept` | Command/tool interception, approval control gate, and rule engine |
@@ -224,11 +351,11 @@ flowchart LR
 | `siem` | SIEM parsing, redaction, deterministic rules, Sigma YAML import, and correlation |
 | `ml` | Pure-Go autoencoder/MLP models, training, scoring, and snapshot rollback |
 | `automation` | REST/SSE integration guide for n8n and external automation |
-| `web` | React 19 + TypeScript + Tailwind dashboard embedded into the Go binary |
-| `skills` | Local agent skill guides (`SKILL.md`) |
+| `web` | React 19 + TypeScript 5.9 + Tailwind 4 dashboard embedded into the Go binary |
+| `skills` | 16 top-level local skill guides (`SKILL.md`), including the Claude-Red collection with 79 nested playbooks |
 | `integrations` | Browser capture extension and n8n lab integrations |
 | `scripts` | Release/SBOM/provenance, RSI evaluation, and security review helpers |
-| `docs` | Operations, sandbox, and recorder documentation |
+| `docs` | Operations, sandbox, GRC, audit, validation, performance, and release documentation |
 | `defense` | Existing separate review workbench, preserved as-is and not integrated into the main UI |
 
 <img src="assets/divider.svg" alt="" width="100%">
@@ -272,7 +399,7 @@ Get the one-time setup token from the startup logs:
 docker compose logs ares-platform | grep -i "Setup token"
 ```
 
-Open **http://127.0.0.1:8790**, enter the setup token, and create the first administrator account (password at least 10 characters).
+Open **http://127.0.0.1:8790**, enter the setup token, and create the first administrator account (password at least 10 characters). Compose binds the API to host loopback by default and runs the platform read-only with dropped capabilities, `no-new-privileges`, and the mounted Docker socket used to launch disposable per-task workers.
 
 <details>
 <summary><b>Optional local Ollama</b></summary>
@@ -340,11 +467,12 @@ All runtime secrets and settings live in `.env` (never commit it). See [.env.exa
 | Approval gate | `ARES_GATE_MODE=manual\|auto_approve`, `ARES_GATE_RULES` |
 | Search | `ARES_SEARCH_PROVIDER`, provider URLs/keys, `ARES_SEARCH_MAX_RESULTS` |
 | Sandbox/egress | `ARES_WORKSPACE_HOST`, `ARES_WORKSPACE_ROOT`, `ARES_DOCKER_SOCKET`, `ARES_WORKER_IMAGE`, `ARES_EGRESS_PROXY`, `ARES_EGRESS_ALLOWLIST`, `ARES_REQUIRE_SHELL_APPROVAL` |
+| Skills | `ARES_SKILLS_DIR` (fallback when `<workspace>/skills` is absent; the platform image also bundles `/app/skills`) |
 | LLM | `ARES_DEFAULT_LLM_*`, `ARES_LLM_PRIVATE_ENDPOINTS` |
 | Recorder | `ARES_RECORDER_SCOPE`, `ARES_RECORDER_*` |
 | SOC/SIEM | `ARES_SIEM_RETENTION_DAYS`, `ARES_MAX_CAPTURES`, `ARES_SOC_WEBHOOK_URL`, `ARES_SOC_WEBHOOK_SECRET` |
 | Packet capture | `ARES_NETCAP_ENABLED=0` (default), `ARES_NETCAP_INTERFACES` allowlist |
-| GRC scheduler | `ARES_GRC_SCHEDULE_INTERVAL` (default `15m`, minimum `1m`; invalid values fall back to 15m) |
+| GRC scheduler | `ARES_GRC_SCHEDULE_INTERVAL` (default `15m`, minimum `1m`; invalid values fall back to 15m; add it to the Compose `ares-platform` environment to override) |
 
 Runtime security toggles, including **Beginner Mode**, the approval control gate, target rules, and approvals, are managed in the dashboard under **Settings**, **Scope & Approvals**, and **Security** and persisted with audit entries.
 
@@ -367,7 +495,30 @@ go vet ./agent ./cmd/ares ./cmd/ares-egress-proxy ./cmd/ares-recorder \
 go test -count=1 ./agent ./cmd/ares ./cmd/ares-egress-proxy ./cmd/ares-recorder \
   ./db ./egress ./grc ./intercept ./llmpool ./llmrec ./mcphttp ./ml ./netcap \
   ./report ./sandbox ./server ./siem ./traffic ./web
+go test -race -count=1 ./agent ./cmd/ares ./cmd/ares-egress-proxy ./cmd/ares-recorder \
+  ./db ./egress ./grc ./intercept ./llmpool ./llmrec ./mcphttp ./ml ./netcap \
+  ./report ./sandbox ./server ./siem ./traffic ./web
 ```
+
+Run the PostgreSQL store integration tests against an isolated PostgreSQL 16 database:
+
+```bash
+ARES_TEST_DATABASE_URL='postgres://ares:...@127.0.0.1:5432/ares?sslmode=disable' \
+  go test -count=1 -v ./db -run 'TestPostgres.*Store'
+```
+
+Run dependency and secret checks with an appropriate Go toolchain (`go1.26.12+` or `go1.27.5+` for the standard-library vulnerability fixes):
+
+```bash
+go mod verify
+/home/samurai/go/bin/govulncheck ./agent ./cmd/ares ./cmd/ares-egress-proxy ./cmd/ares-recorder \
+  ./db ./egress ./grc ./intercept ./llmpool ./llmrec ./mcphttp ./ml ./netcap \
+  ./report ./sandbox ./server ./siem ./traffic ./web
+(cd web && npm audit)
+(cd defense/ui && npm audit)
+```
+
+See the evidence-based audit reports in `docs/` (linked below) for the exact commands, environment, and results from the latest local audit.
 
 Build the dashboard and verify release artifacts:
 
@@ -404,7 +555,9 @@ ARES X is intentionally explicit about what it does and does not provide:
 - **Live capture and ML.** Live packet capture is disabled by default and needs explicit host/container privileges and tools. ML predictions are supplemental and can be wrong; deterministic rules and human review remain authoritative.
 - **Beginner Mode is not a sandbox.** It reduces risky actions in the UI and API but is not a replacement for the hardened sandbox, scope, and approval controls.
 - **Verification tiers and RSI evidence** are reviewer-assessed metadata, not cryptographic proof. The evaluator cannot detect a contaminated held-out corpus, overfitting, or a safety command that does not actually exercise the controls.
-- **GRC is evidence-referenced, not an audit/certification substitute.** Controls, vendor questionnaires, and framework summaries rely on operator-supplied stored evidence and human review; automated evaluation never promotes missing/expired evidence to passing, AI recommendations never auto-apply, and reports/assistant answers never establish certification or legal compliance. No active vendor testing is performed.
+- **GRC is evidence-referenced, not an audit/certification substitute.** Controls, vendor questionnaires, and framework summaries rely on operator-supplied stored evidence and human review; automated evaluation never promotes missing/expired evidence to passing, AI recommendations never auto-apply, and reports/assistant answers never establish certification or legal compliance. No active vendor testing is performed. GRC approvals require an `admin` role but do not enforce four-eyes separation (single-admin deployments are supported); editing vendor inventory recomputes the inherent risk score/rating, so material changes should trigger reassessment. CSV exports neutralize spreadsheet-formula-leading cells with a leading single quote.
+- **Bundled third-party playbooks are reference material.** The Claude-Red collection is pinned to an upstream MIT-licensed commit and copied without modification; its offensive examples, sample payloads, and prompt-injection strings are untrusted content. They do not relax ARES scope, approval, sandbox, egress, or audit controls. Upstream installers, scripts, workflows, and assets are not installed or executed, and generic secret scanners may flag example tokens in the upstream Markdown.
+- **Release/audit verification is scoped.** Local audit passes cover unit/race/vet tests, PostgreSQL store integration against a disposable PostgreSQL 16 database, frontend type-check/build, Docker image builds, secret scanning, and dependency scans; see the audit reports in `docs/`. Browser E2E, live LLM providers, real Docker-worker launches, live packet capture, and long-running load tests are not covered by automated tests in this repository.
 - **Not available yet:** voice I/O, calendar/reminders, unified vector memory/cross-task fact search, deletion endpoints for several resources (schedules, triggers, assets, findings, lessons), binary upload UI for Reverse Engineering, and inline multi-agent streaming inside a single assistant chat bubble. See [UI_PLAN.md](UI_PLAN.md).
 
 <img src="assets/divider.svg" alt="" width="100%">
@@ -425,7 +578,14 @@ ARES X is intentionally explicit about what it does and does not provide:
 | [docs/GRC_API.md](docs/GRC_API.md) | GRC REST API reference, payloads, pagination, roles, errors |
 | [docs/GRC_THREAT_MODEL.md](docs/GRC_THREAT_MODEL.md) | GRC assets, trust boundaries, threats, mitigations, residual risks |
 | [docs/GRC_GAP_ANALYSIS.md](docs/GRC_GAP_ANALYSIS.md) | Phase 0 baseline classification and reuse mapping |
+| [docs/FULL_PROJECT_AUDIT.md](docs/FULL_PROJECT_AUDIT.md) | Evidence-based post-implementation audit, fixes, verification results, residual gaps |
+| [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md) | Implemented/tested classification for every feature area, endpoint, table, and test |
+| [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) | Security controls audit, fixed security defects, dependency/secret scan results, residual risks |
+| [docs/GRC_VALIDATION.md](docs/GRC_VALIDATION.md) | GRC six-module validation matrix, defect fixes, PostgreSQL integration evidence, residual risks |
+| [docs/PERFORMANCE_REPORT.md](docs/PERFORMANCE_REPORT.md) | Local baseline startup/latency/RSS measurements, methodology, and limitations |
+| [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) | Evidence-based release readiness, conditions, blockers, and sign-off checklist |
 | [automation/API.md](automation/API.md) | REST/SSE endpoints for n8n and external integrations |
+| [skills/claude-red/UPSTREAM.md](skills/claude-red/UPSTREAM.md) | Claude-Red upstream provenance, pinned commit, and handling notes |
 | [UI_PLAN.md](UI_PLAN.md) | Dashboard architecture, verification matrix, and known gaps |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, safety rules, and pull request process |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Community expectations |
@@ -452,10 +612,14 @@ Please do not open public issues for vulnerabilities. Follow [SECURITY.md](SECUR
 
 ARES X is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See [LICENSE](LICENSE) for the full text. By contributing, you agree that your contributions are licensed under the same terms.
 
+The bundled Claude-Red playbooks under `skills/claude-red/` are distributed under the MIT License; see [`skills/claude-red/LICENSE`](skills/claude-red/LICENSE) and [`skills/claude-red/UPSTREAM.md`](skills/claude-red/UPSTREAM.md).
+
 <img src="assets/divider.svg" alt="" width="100%">
 
 <div align="center">
 <img src="assets/logo.svg" alt="ARES X logo" width="110">
+
+**ARES X — Most scanners detect. ARES proves.**
 
 **No proof, no finding. No permission, no test.**
 </div>
