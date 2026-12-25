@@ -180,6 +180,7 @@ GitHub READMEs do not reliably auto-play relative `.mp4` files inline, so each r
 - **8 core roles:** Main, Planner, Worker, Goal Decomposer, Auto, Penetration Testing, Report Writer, Vulnerability Retest.
 - **12 specialized roles:** Personal Assistant, Researcher, Code Developer, Data Analyst, Security Auditor, Training Coordinator, Web Browser, Orchestrator, Red Team, Blue Team, Reverse Engineering, Independent Verification Assistant.
 - Versioned prompts, per-agent LLM role bindings, tool/MCP visibility, web-search and shell toggles, deferred-tool unlocks, and full audit logging.
+- Local skill library includes the MIT-licensed **Claude-Red** 79-playbook offensive collection under `skills/claude-red/`, discoverable and readable by agents through `skill_search`; scope, approval, sandbox, and egress rules still take precedence. See `skills/claude-red/UPSTREAM.md` for attribution.
 - Default prompts cover OSCP/PWK offensive methodology, SOC/NIST 800-61 operations, MITRE ATT&CK, CWE/CVSS reasoning, and repository skills. Upgrades preserve operator-edited prompts.
 
 </details>

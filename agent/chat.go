@@ -3,7 +3,6 @@ package agent
 import (
 	"context"
 	"fmt"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -183,7 +182,7 @@ func (e *Engine) chatRuntimeContext(ctx context.Context, conv db.Conversation, a
 	}()); grcCtx != "" {
 		sb.WriteString(grcCtx + "\n")
 	}
-	if skills := LoadSkills(os.Getenv("ARES_WORKSPACE_ROOT")); len(skills) > 0 {
+	if skills := LoadSkills(e.policy.WorkspaceRoot); len(skills) > 0 {
 		var parts []string
 		for i, sk := range skills {
 			if i >= 16 {
