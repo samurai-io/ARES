@@ -16,7 +16,7 @@
 
 **Most scanners detect. ARES proves.**
 
-[Demo](#demo-videos--screenshots) · [Quick start](#quick-start) · [Capabilities](#core-capabilities) · [Architecture](#architecture) · [Limitations](#important-limitations) · [Docs](#documentation)
+[Showcase](#product-showcase) · [Demo videos](#demo-videos) · [Quick start](#quick-start) · [Capabilities](#core-capabilities) · [Architecture](#architecture) · [Limitations](#important-limitations) · [Docs](#documentation)
 
 </div>
 
@@ -35,7 +35,8 @@ ARES X is a Go + PostgreSQL platform for **explicitly authorized** security test
 ## Table of contents
 
 - [Why ARES X](#why-ares-x)
-- [Demo videos & screenshots](#demo-videos--screenshots)
+- [Product Showcase](#product-showcase)
+- [Demo Videos](#demo-videos)
 - [Core capabilities](#core-capabilities)
 - [Architecture](#architecture)
 - [Quick start](#quick-start)
@@ -60,53 +61,94 @@ ARES X is a Go + PostgreSQL platform for **explicitly authorized** security test
 
 <img src="assets/divider.svg" alt="" width="100%">
 
-## Demo videos & screenshots
+## Product Showcase
+
+<img src="assets/screenshots/desktop/01-home-dashboard.png" alt="ARES X Home Dashboard — Safe Mode banner, live activity, quick actions, and Stop All" width="100%">
+
+<p align="center"><sub><b>Home Dashboard</b> — Safe Mode status, live activity, quick actions, and emergency Stop All</sub></p>
 
 > [!NOTE]
-> All videos and screenshots below are genuine captures from an isolated local PostgreSQL 16 demo deployment (`sandbox=required`, `egress=enforced`, `Beginner Mode: ON`) using **synthetic demonstration data only** (`.invalid` domains, RFC 5737 TEST-NET IPs, fictional vendors, and benign local fixtures). No external targets or real credentials appear in any capture.
-
-### Videos
-
-GitHub READMEs do not reliably auto-play relative `.mp4` files inline, so each recording is linked directly from `assets/videos/` for preview or download (to embed inline players on GitHub, drag-and-drop these MP4 files into the GitHub README web editor).
-
-| Video | Format | Duration | Size | Audio |
-| --- | --- | --- | --- | --- |
-| [**ARES-X-Full-Demo.mp4**](assets/videos/ARES-X-Full-Demo.mp4) — Complete platform walkthrough | 1920×1080 (16:9), H.264 30fps | 3m 16s | 10.6 MB | Silent (VO-ready) |
-| [**ARES-X-Launch-Trailer.mp4**](assets/videos/ARES-X-Launch-Trailer.mp4) — Launch trailer | 1920×1080 (16:9), H.264 30fps | 1m 13s | 5.5 MB | Ambient synth (AAC) |
-| [**ARES-X-GRC-Demo.mp4**](assets/videos/ARES-X-GRC-Demo.mp4) — 6-module GRC walkthrough | 1920×1080 (16:9), H.264 30fps | 1m 51s | 4.8 MB | Silent (VO-ready) |
-| [**ARES-X-Social-Reel.mp4**](assets/videos/ARES-X-Social-Reel.mp4) — Vertical social reel | 1080×1920 (9:16), H.264 30fps | 35.8s | 2.2 MB | Ambient synth (AAC) |
-
-### Desktop highlights (`1920×1080`)
+> All screenshots and videos below are genuine captures from an isolated local demo deployment using **synthetic demonstration data only** (`.invalid` domains, RFC 5737 TEST-NET IPs, fictional vendors, and benign local fixtures). No external targets or real credentials appear in any capture.
 
 <table width="100%">
   <tr>
     <td width="50%" align="center">
-      <img src="assets/screenshots/desktop/01-home-dashboard.png" alt="ARES X Home Dashboard" width="100%">
-      <br><sub><b>Home / Dashboard</b> — Safe Mode, Live SSE, quick actions, and Stop All</sub>
+      <img src="assets/screenshots/desktop/02-personal-assistant.png" alt="ARES X Personal Assistant" width="100%">
+      <br><sub><b>Personal Assistant</b> — Unified console grounded in stored workspace data</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshots/desktop/03-assistant-response.png" alt="ARES X Personal Assistant" width="100%">
-      <br><sub><b>Personal Assistant</b> — Unified console grounded in stored workspace data</sub>
+      <img src="assets/screenshots/desktop/04-agent-activity.png" alt="ARES X Agent Activity and Audit Log" width="100%">
+      <br><sub><b>Agent Activity</b> — Live task progress and audit trail</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/08-asset-graph.png" alt="ARES X Asset Graph" width="100%">
+      <br><sub><b>Asset Graph</b> — Discovered assets and relationships</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/11-security-assessment.png" alt="ARES X Security Assessment Templates" width="100%">
+      <br><sub><b>Security Assessment</b> — Staged assessment workflow templates</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <img src="assets/screenshots/desktop/12-verified-findings.png" alt="ARES X Verified Findings" width="100%">
-      <br><sub><b>Findings</b> — Proof-first candidates and graded verification tiers</sub>
+      <br><sub><b>Verified Findings</b> — Proof-first candidates and graded verification tiers</sub>
     </td>
     <td width="50%" align="center">
       <img src="assets/screenshots/desktop/15-soc-dashboard.png" alt="ARES X SOC and Alerts" width="100%">
-      <br><sub><b>SOC &amp; Alerts</b> — Deterministic MITRE ATT&amp;CK alerts &amp; human containment</sub>
+      <br><sub><b>SOC &amp; Alerts</b> — Deterministic MITRE ATT&amp;CK alerts and human containment</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="assets/screenshots/desktop/20-grc-overview.png" alt="ARES X GRC Overview" width="100%">
-      <br><sub><b>Security &amp; Compliance (GRC)</b> — Inherent/residual heatmaps &amp; gaps</sub>
+      <img src="assets/screenshots/desktop/16-siem-events.png" alt="ARES X SIEM Events" width="100%">
+      <br><sub><b>SIEM Events</b> — Ingested, redacted events and correlation</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshots/desktop/19-ml-triage.png" alt="ARES X Pure-Go ML Triage" width="100%">
-      <br><sub><b>AI / ML Models</b> — Pure-Go neural triage, loss curves &amp; flow scoring</sub>
+      <img src="assets/screenshots/desktop/18-packet-analyzer.png" alt="ARES X Packet Analyzer" width="100%">
+      <br><sub><b>Packet Analyzer</b> — Pure-Go PCAP dissection, filters, and streams</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/20-grc-overview.png" alt="ARES X GRC Dashboard" width="100%">
+      <br><sub><b>GRC Dashboard</b> — Security &amp; Compliance overview, heatmaps, and gaps</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/21-risk-register.png" alt="ARES X Risk Register" width="100%">
+      <br><sub><b>Risk Register</b> — Inherent/residual scoring and treatment tracking</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/23-compliance-frameworks.png" alt="ARES X Compliance Frameworks" width="100%">
+      <br><sub><b>Compliance</b> — Versioned frameworks and evidence-grounded controls</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/26-policy-management.png" alt="ARES X Policy Management" width="100%">
+      <br><sub><b>Policy Management</b> — Draft-to-publish lifecycle and review dates</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/28-vendor-risk.png" alt="ARES X Vendor Risk" width="100%">
+      <br><sub><b>Vendor Risk</b> — Third-party inventory, assessments, and approvals</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/desktop/43-skills-library.png" alt="ARES X Skills Library" width="100%">
+      <br><sub><b>Skills Library</b> — Local skill guides and Claude-Red playbooks</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/mobile/40-mobile-dashboard.png" alt="ARES X Mobile Dashboard" width="220">
+      <br><sub><b>Mobile Interface — Dashboard</b> (`390×844`, `40-mobile-dashboard.png`)</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/screenshots/mobile/39-mobile-assistant.png" alt="ARES X Mobile Personal Assistant" width="220">
+      <br><sub><b>Mobile Interface — Personal Assistant</b> (`390×844`, `39-mobile-assistant.png`)</sub>
     </td>
   </tr>
 </table>
@@ -125,6 +167,7 @@ GitHub READMEs do not reliably auto-play relative `.mp4` files inline, so each r
 | ![Security Assessment Templates](assets/screenshots/desktop/11-security-assessment.png)<br><sub>`11-security-assessment.png`</sub> | ![Verified Findings](assets/screenshots/desktop/12-verified-findings.png)<br><sub>`12-verified-findings.png`</sub> |
 | ![Evidence Viewer](assets/screenshots/desktop/13-evidence-viewer.png)<br><sub>`13-evidence-viewer.png`</sub> | ![Report Generation](assets/screenshots/desktop/31-report-generation.png)<br><sub>`31-report-generation.png`</sub> |
 | ![Traffic Hash Chain](assets/screenshots/desktop/41-traffic-hash-chain.png)<br><sub>`41-traffic-hash-chain.png`</sub> | |
+| ![Reverse Engineering](assets/screenshots/desktop/42-reverse-engineering.png)<br><sub>`42-reverse-engineering.png`</sub> | |
 
 #### Defense & Teams
 | Screenshot | Screenshot |
@@ -132,7 +175,7 @@ GitHub READMEs do not reliably auto-play relative `.mp4` files inline, so each r
 | ![Red Team](assets/screenshots/desktop/10-red-team.png)<br><sub>`10-red-team.png`</sub> | ![Blue Team](assets/screenshots/desktop/14-blue-team.png)<br><sub>`14-blue-team.png`</sub> |
 | ![SOC Dashboard](assets/screenshots/desktop/15-soc-dashboard.png)<br><sub>`15-soc-dashboard.png`</sub> | ![SIEM Events](assets/screenshots/desktop/16-siem-events.png)<br><sub>`16-siem-events.png`</sub> |
 | ![Incident Management](assets/screenshots/desktop/17-incident-management.png)<br><sub>`17-incident-management.png`</sub> | ![Packet Analyzer](assets/screenshots/desktop/18-packet-analyzer.png)<br><sub>`18-packet-analyzer.png`</sub> |
-| ![ML Triage](assets/screenshots/desktop/19-ml-triage.png)<br><sub>`19-ml-triage.png`</sub> | ![Reverse Engineering](assets/screenshots/desktop/42-reverse-engineering.png)<br><sub>`42-reverse-engineering.png`</sub> |
+| ![ML Triage](assets/screenshots/desktop/19-ml-triage.png)<br><sub>`19-ml-triage.png`</sub> | |
 
 #### Security & Compliance (GRC)
 | Screenshot | Screenshot |
@@ -155,17 +198,43 @@ GitHub READMEs do not reliably auto-play relative `.mp4` files inline, so each r
 
 </details>
 
-### Mobile (`390×844`)
+<img src="assets/divider.svg" alt="" width="100%">
+
+## Demo Videos
+
+Click any thumbnail to open the genuine `.mp4` recording from `assets/videos/`. GitHub READMEs do not reliably autoplay relative MP4 files inline; for inline players, drag-and-drop these files into the GitHub web editor.
 
 <table width="100%">
   <tr>
     <td width="50%" align="center">
-      <img src="assets/screenshots/mobile/40-mobile-dashboard.png" alt="ARES X Mobile Dashboard" width="280">
-      <br><sub><b>Mobile Dashboard</b> (`40-mobile-dashboard.png`)</sub>
+      <a href="assets/videos/ARES-X-Full-Demo.mp4">
+        <img src="assets/screenshots/desktop/01-home-dashboard.png" alt="Play ARES X Full Demo video" width="100%">
+      </a>
+      <br><b>ARES-X-Full-Demo.mp4</b> — Complete platform walkthrough<br>
+      <sub>1920×1080 (16:9) · H.264 30fps · 3m 16s · 10.6 MB · Silent (VO-ready)</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshots/mobile/39-mobile-assistant.png" alt="ARES X Mobile Personal Assistant" width="280">
-      <br><sub><b>Mobile Personal Assistant</b> (`39-mobile-assistant.png`)</sub>
+      <a href="assets/videos/ARES-X-Launch-Trailer.mp4">
+        <img src="assets/screenshots/desktop/08-asset-graph.png" alt="Play ARES X Launch Trailer" width="100%">
+      </a>
+      <br><b>ARES-X-Launch-Trailer.mp4</b> — Launch trailer<br>
+      <sub>1920×1080 (16:9) · H.264 30fps · 1m 13s · 5.5 MB · Ambient synth (AAC)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="assets/videos/ARES-X-GRC-Demo.mp4">
+        <img src="assets/screenshots/desktop/20-grc-overview.png" alt="Play ARES X GRC Demo video" width="100%">
+      </a>
+      <br><b>ARES-X-GRC-Demo.mp4</b> — 6-module GRC walkthrough<br>
+      <sub>1920×1080 (16:9) · H.264 30fps · 1m 51s · 4.8 MB · Silent (VO-ready)</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="assets/videos/ARES-X-Social-Reel.mp4">
+        <img src="assets/screenshots/mobile/40-mobile-dashboard.png" alt="Play ARES X Social Reel" width="220">
+      </a>
+      <br><b>ARES-X-Social-Reel.mp4</b> — Vertical social reel<br>
+      <sub>1080×1920 (9:16) · H.264 30fps · 35.8s · 2.2 MB · Ambient synth (AAC)</sub>
     </td>
   </tr>
 </table>
