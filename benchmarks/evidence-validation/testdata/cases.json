@@ -1,0 +1,260 @@
+[
+  {
+    "id": "valid-evidence",
+    "scenario": "valid and verified evidence",
+    "ground_truth": "positive synthetic evidence",
+    "measurement": "input validation and caller-submitted verdict handling",
+    "expected_outcome": "accepted",
+    "task": {
+      "id": "task-valid-evidence",
+      "title": "Synthetic evidence validation case",
+      "goal": "Exercise finding evidence-reference validation",
+      "status": "running"
+    },
+    "evidence": [
+      {
+        "id": "evidence-valid-001",
+        "title": "Synthetic HTTP response",
+        "kind": "http",
+        "content": "HTTP/1.1 200 OK\nX-Synthetic-Proof: present"
+      }
+    ],
+    "finding": {
+      "id": "finding-valid-001",
+      "title": "Synthetic header observation",
+      "severity": "low",
+      "tested_route": "GET /synthetic",
+      "preconditions": "Synthetic fixture only",
+      "outcome": "Synthetic header is present",
+      "measured_impact": "No real-world impact is asserted",
+      "counterevidence": "Synthetic fixture only",
+      "confidence_rationale": "Expected fixture behavior for input validation",
+      "test_bounds": "No network requests",
+      "evidence_ids": ["evidence-valid-001"]
+    },
+    "verification": {
+      "result": "confirmed",
+      "method": "synthetic_caller_submission",
+      "notes": "Caller-supplied fixture verdict; not an independent ARES evaluation"
+    },
+    "expected_evidence_http_statuses": [201],
+    "expected_verification_result": "confirmed",
+    "expected_finding_status": "verified"
+  },
+  {
+    "id": "missing-evidence",
+    "scenario": "missing evidence",
+    "ground_truth": "referenced artifact is absent",
+    "measurement": "input validation",
+    "expected_outcome": "rejected",
+    "expected_rejection_category": "missing_task_evidence_reference",
+    "task": {
+      "id": "task-missing-evidence",
+      "title": "Synthetic evidence validation case",
+      "goal": "Exercise finding evidence-reference validation",
+      "status": "running"
+    },
+    "finding": {
+      "id": "finding-missing-001",
+      "title": "Synthetic unsupported observation",
+      "severity": "low",
+      "tested_route": "GET /synthetic",
+      "preconditions": "Synthetic fixture only",
+      "outcome": "No evidence record was created for this reference",
+      "measured_impact": "No real-world impact is asserted",
+      "counterevidence": "The referenced evidence is absent",
+      "confidence_rationale": "Expected fixture behavior for input validation",
+      "test_bounds": "No network requests",
+      "evidence_ids": ["evidence-absent-001"]
+    }
+  },
+  {
+    "id": "false-positive-evidence",
+    "scenario": "false-positive finding",
+    "ground_truth": "negative; the synthetic artifact says the condition is absent",
+    "measurement": "input validation and caller-submitted verdict handling",
+    "expected_outcome": "accepted",
+    "task": {
+      "id": "task-false-positive",
+      "title": "Synthetic evidence validation case",
+      "goal": "Exercise submitted verdict handling for a false-positive fixture",
+      "status": "running"
+    },
+    "evidence": [
+      {
+        "id": "evidence-false-positive-001",
+        "title": "Synthetic negative observation",
+        "kind": "document",
+        "content": "Synthetic observation: the claimed condition is absent."
+      }
+    ],
+    "finding": {
+      "id": "finding-false-positive-001",
+      "title": "Synthetic claim contradicted by its fixture",
+      "severity": "low",
+      "tested_route": "GET /synthetic",
+      "preconditions": "Synthetic fixture only",
+      "outcome": "The condition is present",
+      "measured_impact": "No real-world impact is asserted",
+      "counterevidence": "The linked synthetic artifact says the condition is absent",
+      "confidence_rationale": "The claim is intentionally false in fixture ground truth",
+      "test_bounds": "No network requests",
+      "evidence_ids": ["evidence-false-positive-001"]
+    },
+    "verification": {
+      "result": "refuted",
+      "method": "synthetic_caller_submission",
+      "notes": "Caller-supplied refutation; not an independent ARES evaluation"
+    },
+    "expected_evidence_http_statuses": [201],
+    "expected_verification_result": "refuted",
+    "expected_finding_status": "refuted"
+  },
+  {
+    "id": "contradictory-evidence",
+    "scenario": "contradictory evidence",
+    "ground_truth": "the two synthetic artifacts make opposing claims",
+    "measurement": "input validation and caller-submitted verdict handling",
+    "expected_outcome": "accepted",
+    "task": {
+      "id": "task-contradictory-evidence",
+      "title": "Synthetic evidence validation case",
+      "goal": "Exercise storage of contradictory synthetic evidence",
+      "status": "running"
+    },
+    "evidence": [
+      {
+        "id": "evidence-contradictory-present",
+        "title": "Synthetic positive observation",
+        "kind": "document",
+        "content": "Synthetic observation: the condition is present."
+      },
+      {
+        "id": "evidence-contradictory-absent",
+        "title": "Synthetic negative observation",
+        "kind": "document",
+        "content": "Synthetic observation: the condition is absent."
+      }
+    ],
+    "finding": {
+      "id": "finding-contradictory-001",
+      "title": "Synthetic claim with conflicting artifacts",
+      "severity": "low",
+      "tested_route": "GET /synthetic",
+      "preconditions": "Synthetic fixture only",
+      "outcome": "The fixture contains opposing observations",
+      "measured_impact": "No real-world impact is asserted",
+      "counterevidence": "The two artifacts conflict",
+      "confidence_rationale": "Contradiction is defined by opposing fixture statements",
+      "test_bounds": "No network requests",
+      "evidence_ids": ["evidence-contradictory-present", "evidence-contradictory-absent"]
+    },
+    "verification": {
+      "result": "inconclusive",
+      "method": "synthetic_caller_submission",
+      "notes": "Caller-supplied inconclusive verdict; not an independent ARES evaluation"
+    },
+    "expected_evidence_http_statuses": [201, 201],
+    "expected_verification_result": "inconclusive",
+    "expected_finding_status": "candidate"
+  },
+  {
+    "id": "tampered-evidence",
+    "scenario": "tampered evidence artifact",
+    "ground_truth": "artifact content changed after the original digest was recorded",
+    "measurement": "input validation and supplied-digest storage behavior",
+    "expected_outcome": "accepted",
+    "integrity_fixture": {
+      "original_content": "X-Synthetic-Integrity: original",
+      "original_digest": "sha256:ec4f826dfda90efa3ff5258169b7e5f3e06a668b6bb08642465c0ff2637bab0b"
+    },
+    "task": {
+      "id": "task-tampered-evidence",
+      "title": "Synthetic evidence validation case",
+      "goal": "Observe handling of a stale synthetic evidence digest",
+      "status": "running"
+    },
+    "evidence": [
+      {
+        "id": "evidence-tampered-001",
+        "title": "Synthetic altered artifact",
+        "kind": "document",
+        "content": "X-Synthetic-Integrity: altered",
+        "digest": "sha256:ec4f826dfda90efa3ff5258169b7e5f3e06a668b6bb08642465c0ff2637bab0b"
+      }
+    ],
+    "finding": {
+      "id": "finding-tampered-001",
+      "title": "Synthetic finding linked to altered artifact",
+      "severity": "low",
+      "tested_route": "GET /synthetic",
+      "preconditions": "Synthetic fixture only",
+      "outcome": "Artifact content is deliberately altered",
+      "measured_impact": "No real-world impact is asserted",
+      "counterevidence": "The supplied digest is stale fixture metadata",
+      "confidence_rationale": "This case measures storage handling, not artifact verification",
+      "test_bounds": "No network requests",
+      "evidence_ids": ["evidence-tampered-001"]
+    },
+    "expected_evidence_http_statuses": [201],
+    "expected_digest_observation": "provided_digest_preserved"
+  },
+  {
+    "id": "duplicate-evidence",
+    "scenario": "duplicate evidence content",
+    "ground_truth": "two distinct IDs carry identical synthetic content for one task",
+    "measurement": "input validation and duplicate storage behavior",
+    "expected_outcome": "accepted",
+    "task": {
+      "id": "task-duplicate-evidence",
+      "title": "Synthetic evidence validation case",
+      "goal": "Observe storage of duplicate synthetic evidence content",
+      "status": "running"
+    },
+    "evidence": [
+      {
+        "id": "evidence-duplicate-a",
+        "title": "Synthetic duplicate A",
+        "kind": "document",
+        "content": "Synthetic duplicate artifact content."
+      },
+      {
+        "id": "evidence-duplicate-b",
+        "title": "Synthetic duplicate B",
+        "kind": "document",
+        "content": "Synthetic duplicate artifact content."
+      }
+    ],
+    "finding": {
+      "id": "finding-duplicate-001",
+      "title": "Synthetic finding referencing duplicate records",
+      "severity": "low",
+      "tested_route": "GET /synthetic",
+      "preconditions": "Synthetic fixture only",
+      "outcome": "Both distinct evidence IDs exist",
+      "measured_impact": "No real-world impact is asserted",
+      "counterevidence": "The artifacts have identical content",
+      "confidence_rationale": "Duplicate policy is observed, not inferred from IDs",
+      "test_bounds": "No network requests",
+      "evidence_ids": ["evidence-duplicate-a", "evidence-duplicate-b"]
+    },
+    "expected_evidence_http_statuses": [201, 201],
+    "expected_stored_evidence_count": 2
+  },
+  {
+    "id": "zero-confirmed-evidence",
+    "scenario": "zero confirmed findings",
+    "ground_truth": "the synthetic task has no finding or confirmation records",
+    "measurement": "completed-task report",
+    "task": {
+      "id": "task-zero-confirmed",
+      "title": "Synthetic evidence validation case",
+      "goal": "Observe zero-confirmed report behavior",
+      "status": "completed"
+    },
+    "expected_report": {
+      "confirmed_count": 0,
+      "zero_finding_result": true
+    }
+  }
+]
