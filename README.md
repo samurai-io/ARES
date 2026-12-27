@@ -309,7 +309,12 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code
 
 ## 👥 Contributors
 
-- [@Harini-0111](https://github.com/Harini-0111) — Project contributor.
+- [@samurai-io](https://github.com/samurai-io) — Project creator and maintainer.
+- [@Harini-0111](https://github.com/Harini-0111) — Offline evidence-validation benchmark ([#5](https://github.com/samurai-io/ARES/pull/5)).
+
+Thank you to everyone who helps improve ARES X.
+
+[View GitHub contributors](https://github.com/samurai-io/ARES/graphs/contributors).
 
 ## 📄 License
 
