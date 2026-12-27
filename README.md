@@ -307,6 +307,10 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code
 
 **Found a vulnerability?** Report it privately as described in [SECURITY.md](SECURITY.md).
 
+## 👥 Contributors
+
+- [@Harini-0111](https://github.com/Harini-0111) — Project contributor.
+
 ## 📄 License
 
 [AGPL-3.0](LICENSE). Bundled Claude-Red playbooks are [MIT licensed](skills/claude-red/LICENSE) ([attribution](skills/claude-red/UPSTREAM.md)).
